@@ -13,10 +13,11 @@
     "windows": [
       {
         "title": "سَكِينَة — Sakina Desktop",
-        "width": 1440,
-        "height": 960,
-        "minWidth": 1024,
-        "minHeight": 700,
+        "width": 1180,
+        "height": 780,
+        "minWidth": 960,
+        "minHeight": 640,
+        "center": true,
         "resizable": true,
         "fullscreen": false
       }
