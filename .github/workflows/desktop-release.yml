@@ -76,15 +76,40 @@ jobs:
         shell: pwsh
         run: |
           $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if ([string]$config.productName -notmatch '[\u0600-\u06FF]') {
+            throw 'The Windows productName must retain Arabic branding so the installed app is displayed in Arabic.'
+          }
+          if ([string]$config.app.windows[0].title -notmatch '[\u0600-\u06FF]') {
+            throw 'The desktop window title must retain Arabic branding.'
+          }
+          $wixLanguage = $config.bundle.windows.wix.language.'ar-SA'
+          if (-not $wixLanguage -or -not $wixLanguage.localePath) {
+            throw 'WiX must be configured for ar-SA with a custom Arabic localization file.'
+          }
+          if ([string]$config.bundle.windows.wix.upgradeCode -ne '4b23be69-5f4a-5925-aad4-cf9cc5ab4166') {
+            throw 'The WiX upgradeCode must stay stable to upgrade installations created under the former Sakina Desktop product name.'
+          }
+          $localePath = Join-Path 'src-tauri' ([string]$wixLanguage.localePath)
+          if (-not (Test-Path $localePath)) {
+            throw "Arabic WiX localization file is missing: $localePath"
+          }
+          $localeText = Get-Content $localePath -Raw
+          [xml]$locale = $localeText
+          $root = $locale.DocumentElement
+          if ($root.LocalName -ne 'WixLocalization' -or $root.GetAttribute('Culture') -ne 'ar-SA' -or $root.GetAttribute('Codepage') -ne '1256' -or $root.GetAttribute('SummaryInformationCodepage') -ne '1256') {
+            throw 'The Arabic WiX localization must use culture ar-SA and code page 1256 for both MSI database streams.'
+          }
+          [System.Text.Encoding]::RegisterProvider([System.Text.CodePagesEncodingProvider]::Instance)
           $encoding = [System.Text.Encoding]::GetEncoding(
-            1252,
+            1256,
             [System.Text.EncoderExceptionFallback]::new(),
             [System.Text.DecoderExceptionFallback]::new()
           )
           try {
             $null = $encoding.GetBytes([string]$config.productName)
+            $null = $encoding.GetBytes($localeText)
           } catch [System.Text.EncoderFallbackException] {
-            throw "Tauri productName '$($config.productName)' is not representable in Windows-1252, which WiX uses for this MSI. Keep Arabic branding in app.windows[].title and use a Windows-1252-compatible MSI productName."
+            throw 'The Arabic MSI productName or WiX localization contains characters that cannot be encoded with Windows-1256.'
           }
       - name: Build web assets
         run: npm run build

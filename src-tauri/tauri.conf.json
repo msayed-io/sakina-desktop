@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Sakina Desktop",
+  "productName": "سَكِينَة",
   "version": "2.3.50",
   "identifier": "com.sakeenah.desktop",
   "build": {
@@ -42,6 +42,14 @@
     ],
     "createUpdaterArtifacts": true,
     "windows": {
+      "wix": {
+        "language": {
+          "ar-SA": {
+            "localePath": "wix/locales/ar-SA.wxl"
+          }
+        },
+        "upgradeCode": "4b23be69-5f4a-5925-aad4-cf9cc5ab4166"
+      },
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
       }
