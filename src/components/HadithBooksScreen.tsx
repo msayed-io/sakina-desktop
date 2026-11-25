@@ -624,7 +624,7 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
       </AnimatePresence>
 
       {/* ── FLOATING TOP HEADER (FIXED VIEWPORT CAPSULES) ── */}
-      <div className="fixed top-5 left-4 right-4 md:left-8 md:right-8 z-40 flex items-center justify-between pointer-events-none">
+      <div className="desktop-capsule-rail z-40">
         {/* Right Side (RTL): Return Button (if in subview) & Title Capsule */}
         <div className="flex items-center gap-2 pointer-events-auto">
           {/* Return button if inside a book or subview */}

@@ -134,7 +134,7 @@ export default function QuranSurahsScreen({
       <div className="absolute top-0 right-0 w-full h-[300px] bg-gradient-to-b from-[#b88a4f]/5 dark:from-[var(--sk-accent)]/5 to-transparent pointer-events-none" />
 
       {/* Floating Header */}
-      {showHeader && <div className="fixed top-6 left-6 right-6 flex items-center justify-between z-40 pointer-events-none">
+      {showHeader && <div className="desktop-capsule-rail z-40">
         {/* Left bookmark icon */}
         <button className="w-10 h-10 cut-crystal-capsule sk-rim rounded-full flex items-center justify-center shadow-md text-[var(--sk-label2)] active:scale-95 transition-transform pointer-events-auto cursor-pointer">
           <Bookmark size={18} />

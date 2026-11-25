@@ -391,7 +391,7 @@ export default function QuranRecitersScreen({
       </AnimatePresence>
 
       {/* Floating Top Header Bar - Fixed position across states */}
-      <div className="fixed top-6 left-6 right-6 h-10 flex flex-row items-center justify-between flex-nowrap z-40 pointer-events-none">
+      <div className="desktop-capsule-rail h-10 flex-row flex-nowrap z-40">
         {/* Right Element (in RTL): Quran Capsule with Apple UI Dropdown */}
         <div className="relative shrink-0 h-10 flex items-center pointer-events-auto">
           <button
