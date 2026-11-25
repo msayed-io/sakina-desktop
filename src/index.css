@@ -445,6 +445,19 @@ html.sk-lowpower .liquid-glass-button {
   --capsule-rail-side: 16px;
 }
 
+/* Tauri has no native decorations: reserve a visual chrome lane for the
+   custom Windows titlebar, but keep the app's document/layout flow unchanged.
+   Every shared fixed capsule inherits this one measured offset. */
+[data-sakina-desktop-runtime="true"] {
+  --sakina-window-chrome-height: 56px;
+  --sakina-window-chrome-gap: 16px;
+  --capsule-rail-top: calc(
+    var(--sakina-window-chrome-height) +
+    var(--sakina-window-chrome-gap) +
+    env(safe-area-inset-top, 0px)
+  );
+}
+
 @media (min-width: 768px) {
   :root {
     --capsule-rail-side: 32px;
