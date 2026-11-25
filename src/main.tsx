@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import SplashScreen from "./components/SplashScreen";
+import WindowTitleBar from "./components/WindowTitleBar";
 import { useDarkRims } from "./theme/useDarkRims";
 import "./index.css";
 
@@ -15,6 +16,8 @@ const appModulePromise = import("./App").then(async (module) => {
   return module;
 });
 const App = lazy(() => appModulePromise);
+
+const isTauriRuntime = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 async function startDesktopUpdater(): Promise<void> {
   if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
@@ -48,7 +51,7 @@ function Boot() {
   }, []);
 
   return (
-    <div dir="rtl" className="min-h-[100dvh] w-full bg-[var(--sk-bg)] text-[var(--sk-label)]">
+    <div dir="rtl" data-sakina-desktop-titlebar={isTauriRuntime ? "true" : undefined} className="min-h-[100dvh] w-full bg-[var(--sk-bg)] text-[var(--sk-label)]">
       {isAppReady && (
         <Suspense fallback={<div className="min-h-[100dvh] w-full bg-[var(--sk-bg)]" />}>
           <App />
@@ -58,6 +61,7 @@ function Boot() {
       {!isPublicShare && !isSplashComplete && (
         <SplashScreen canComplete={isAppReady} onComplete={() => setIsSplashComplete(true)} />
       )}
+      {isTauriRuntime && <WindowTitleBar />}
     </div>
   );
 }
