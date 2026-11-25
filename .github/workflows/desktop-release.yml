@@ -119,14 +119,29 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri build
       - name: Collect release files
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         shell: pwsh
         run: |
           $out = "release-assets"
           New-Item -ItemType Directory -Force $out | Out-Null
-          Get-ChildItem -Recurse src-tauri/target/release/bundle -File |
-            Where-Object { $_.Extension -in '.exe','.msi','.sig' } |
-            Copy-Item -Destination $out
-          if (-not (Get-ChildItem $out -File)) { throw 'No Windows release artifacts were produced.' }
+          $base = "SakinaDesktop_v$($env:VERSION)_x64"
+          $bundledFiles = Get-ChildItem -Recurse src-tauri/target/release/bundle -File |
+            Where-Object { $_.Extension -in '.exe','.msi','.sig' }
+          foreach ($file in $bundledFiles) {
+            switch -Wildcard ($file.Name) {
+              '*-setup.exe.sig' { $name = "$base-setup.exe.sig"; break }
+              '*-setup.exe'     { $name = "$base-setup.exe"; break }
+              '*.msi.sig'       { $name = "$base`_ar-SA.msi.sig"; break }
+              '*.msi'           { $name = "$base`_ar-SA.msi"; break }
+              default           { throw "Unexpected Windows bundle file: $($file.Name)" }
+            }
+            Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $out $name) -Force
+          }
+          $expected = @("$base-setup.exe", "$base-setup.exe.sig", "$base`_ar-SA.msi", "$base`_ar-SA.msi.sig")
+          foreach ($name in $expected) {
+            if (-not (Test-Path (Join-Path $out $name))) { throw "Expected Windows release file is missing: $name" }
+          }
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
