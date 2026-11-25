@@ -1,8 +1,4 @@
-/* Tauri window chrome: all titlebar rules stay under this component prefix. */
-#root > [data-sakina-desktop-titlebar="true"] {
-  --capsule-rail-top: 64px;
-}
-
+/* Tauri window chrome is portaled to document.body and never participates in app layout. */
 .sakina-window-titlebar,
 .sakina-window-titlebar * {
   box-sizing: border-box;

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import sakinaLogo from "@/assets/images/sakina-login-logo.png";
@@ -10,6 +11,7 @@ export default function WindowTitleBar() {
   });
   const [isMaximized, setIsMaximized] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
+  const [isImmersiveScreen, setIsImmersiveScreen] = useState(false);
   const controlsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,6 +52,17 @@ export default function WindowTitleBar() {
   }, [currentWindow]);
 
   useEffect(() => {
+    const syncImmersiveState = () => {
+      setIsImmersiveScreen(Boolean(document.querySelector("[data-sakina-immersive-screen]")));
+    };
+
+    syncImmersiveState();
+    const observer = new MutationObserver(syncImmersiveState);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     const controls = controlsRef.current;
     if (!controls || typeof ResizeObserver === "undefined") return;
 
@@ -68,9 +81,9 @@ export default function WindowTitleBar() {
     };
   }, []);
 
-  if (!currentWindow) return null;
+  if (!currentWindow || isImmersiveScreen) return null;
 
-  return (
+  return createPortal(
     <header
       className={`sakina-window-titlebar${isFocused ? " sakina-window-titlebar--focused" : ""}`}
       data-tauri-drag-region=""
@@ -128,6 +141,7 @@ export default function WindowTitleBar() {
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
         </button>
       </div>
-    </header>
+    </header>,
+    document.body,
   );
 }

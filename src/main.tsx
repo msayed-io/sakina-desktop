@@ -51,7 +51,7 @@ function Boot() {
   }, []);
 
   return (
-    <div dir="rtl" data-sakina-desktop-titlebar={isTauriRuntime ? "true" : undefined} className="min-h-[100dvh] w-full bg-[var(--sk-bg)] text-[var(--sk-label)]">
+    <div dir="rtl" className="min-h-[100dvh] w-full bg-[var(--sk-bg)] text-[var(--sk-label)]">
       {isAppReady && (
         <Suspense fallback={<div className="min-h-[100dvh] w-full bg-[var(--sk-bg)]" />}>
           <App />

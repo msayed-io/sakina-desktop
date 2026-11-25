@@ -906,6 +906,7 @@ export default function QuranReaderScreen({
       exit={{ opacity: 0, filter: 'blur(5px)' }}
       transition={{ duration: 0.4 }}
       className={`fixed inset-0 w-full h-[100dvh] overflow-hidden flex flex-col justify-center px-4 sm:px-8 font-sans transition-colors duration-500 ${activeTheme.bg} ${activeTheme.text}`}
+      data-sakina-immersive-screen="quran-reader"
       dir="rtl"
       onClick={() => {
         if (suppressClickRef.current) {
