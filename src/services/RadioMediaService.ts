@@ -11,7 +11,7 @@ import { publicAssetUrl } from '@/utils/publicAssetUrl';
  *
  * اشعار الوسائط الرسمي يظهر تلقائياً في:
  * - شاشة القفل (lock screen)
- * - شريط الإشعارات (Android MediaStyle)
+ * - شريط الإشعارات (desktop MediaStyle)
  * - Control Center (iOS)
  * - سماعات Bluetooth
  *

@@ -1,10 +1,10 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor } from "@/services/platform";
 
 const CLARITY_SCRIPT_ID = "sakeenah-clarity-script";
-// Clarity project IDs are public identifiers by design. Keep web and Android
+// Clarity project IDs are public identifiers by design. Keep web and desktop
 // projects separate because Clarity treats them as independent projects.
 const webProjectId = (import.meta.env.VITE_CLARITY_WEB_PROJECT_ID ?? "y6d9t1c2z0").trim();
-const androidProjectId = (import.meta.env.VITE_CLARITY_ANDROID_PROJECT_ID ?? "xxkk4ujgy6").trim();
+const desktopProjectId = "";
 
 interface ClarityPluginApi {
   initialize: (
@@ -91,7 +91,7 @@ function callNative(
     const failure = (message?: string) => reject(new Error(message || `${operation} failed`));
 
     if (operation === "initialize") {
-      plugin.initialize(androidProjectId, success, failure, { isIonic: true });
+      plugin.initialize(desktopProjectId, success, failure, { isIonic: true });
     } else {
       plugin[operation](success, failure);
     }
@@ -107,9 +107,9 @@ export async function syncSakeenahClarity(blocked: boolean): Promise<void> {
 
   desiredBlocked = blocked;
   markPolicy(blocked);
-  if (!webProjectId && !androidProjectId) return;
+  if (!webProjectId && !desktopProjectId) return;
 
-  if (Capacitor.isNativePlatform()) {
+  if (false) {
     const plugin = await waitForNativePlugin();
     if (!plugin) {
       logClarityFailure("native plugin unavailable");
@@ -153,5 +153,5 @@ export async function syncSakeenahClarity(blocked: boolean): Promise<void> {
 }
 
 export function isSakeenahClarityConfigured(): boolean {
-  return Boolean(webProjectId || androidProjectId);
+  return Boolean(webProjectId || desktopProjectId);
 }

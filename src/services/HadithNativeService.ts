@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@/services/platform";
 import type { HadithBookInfo, HadithChapter, HadithItem } from "../types/hadith.types";
 
 export type NativeProgress = { bookId: string; percent: number; status: string };

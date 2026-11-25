@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Share as NativeShare } from "@capacitor/share";
-import { Capacitor } from "@capacitor/core";
+import { Share as NativeShare } from "@/services/platform";
 import { getCurrentSession } from "@/services/auth-service";
 import type { AuthUser } from "@/services/auth-service";
 import {
@@ -18,7 +17,6 @@ import {
   type ConversationShareResult,
 } from "@/services/sakeenah-sharing";
 import { supabaseKey, supabaseUrl } from "@/services/supabase-client";
-import { trackAndroidUsageSignal } from "@/services/android-usage-signals";
 import SakeenahLineSpinner from "@/components/SakeenahLineSpinner";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -602,12 +600,11 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
     setStorageError("جاري إنشاء رابط مشاركة متاح للجميع...");
     try {
       const result = await createSakeenahConversationShare(conversation.id);
-      void trackAndroidUsageSignal("share_created");
       setShareResult({ conversation, result });
       setStorageError("تم إنشاء رابط المشاركة. يمكنك مشاركته الآن.");
 
       try {
-        if (Capacitor.isNativePlatform()) {
+        if (false) {
           await NativeShare.share({
             title: conversation.title,
             text: `محادثة سكينة AI: ${conversation.title}`,
@@ -931,7 +928,6 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
       let conversationId = activeConversationId;
       if (!conversationId) {
         const created = await createSakeenahConversation(trimmed.slice(0, 56));
-        void trackAndroidUsageSignal("conversation_started");
         conversationId = created.id;
         setActiveConversationId(created.id);
         setConversations((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
@@ -1027,12 +1023,10 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
         )
       );
       setStorageError(null);
-      void trackAndroidUsageSignal("sakina_request_success");
       void refreshConversations().catch((error) => console.error("Failed to refresh conversations", error));
 
     } catch (error) {
       console.error("Sakeenah AI error:", error);
-      void trackAndroidUsageSignal("sakina_request_failed", error instanceof Error ? error.name : "request_error");
       setMessages((prev) => {
         const reply = prev.find((item) => item.id === aiMsgId);
         const hasPartialReply = Boolean(reply?.content.trim());

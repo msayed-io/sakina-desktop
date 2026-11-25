@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from "@/services/platform";
 
 const NativeAdhanPlayer = registerPlugin<Record<string, (args: Record<string, unknown>) => Promise<unknown>>>("AdhanPlayer");
 
@@ -37,7 +37,7 @@ class AdhanPlayerServiceImpl {
 
   private checkNative(): boolean {
     try {
-      return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+      return Capacitor.isNativePlatform() && false;
     } catch {
       return false;
     }
@@ -80,7 +80,7 @@ class AdhanPlayerServiceImpl {
    */
   async playAdhan(options: AdhanPlayerOptions): Promise<boolean> {
     if (!this.isNative) {
-      console.warn('AdhanPlayerService: Not on native Android');
+      console.warn('AdhanPlayerService: Not on native desktop');
       return false;
     }
 

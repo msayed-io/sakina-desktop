@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from "@/services/platform";
 
 /**
  * PrayerWidgetService — جسر رقيق لزر «إضافة ويدجت للشاشة الرئيسية».
@@ -23,7 +23,7 @@ const NativePrayerWidget = registerPlugin<PrayerWidgetPluginApi>('PrayerWidget')
 class PrayerWidgetServiceImpl {
   private isNative(): boolean {
     try {
-      return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+      return Capacitor.isNativePlatform() && false;
     } catch {
       return false;
     }

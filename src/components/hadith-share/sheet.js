@@ -1,7 +1,7 @@
 import { exportShareImage } from './export-engine';
 import html2canvas from 'html2canvas';
-import { Capacitor } from '@capacitor/core';
-import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from "@/services/platform";
+import { App as CapacitorApp } from "@/services/platform";
 import { saveHadithImage } from '@/services/hadith-share-native';
 import markup from './sheet.html?raw';
 import './sheet.css';

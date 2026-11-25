@@ -1,6 +1,6 @@
 /**
  * Resolve a public asset for both Vercel and Capacitor.
- * Vercel builds use BASE_URL="/"; Android builds use BASE_URL="./".
+ * Vercel builds use BASE_URL="/"; desktop builds use BASE_URL="./".
  */
 export function publicAssetUrl(path: string): string {
   const normalizedPath = path.replace(/^\/+/, "");

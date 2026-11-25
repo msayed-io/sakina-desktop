@@ -471,7 +471,7 @@ const QuranTabScreen = React.memo(function QuranTabScreen({ onBack, onHideNavCha
     };
   }, [playingSurahId, currentPlayingRadio]);
 
-  // Synchronize playback with native Media Session services (Android / Lock Screen)
+  // Synchronize playback with native Media Session services (desktop / Lock Screen)
   useEffect(() => {
     if (!audioRef.current) return;
 

@@ -1,5 +1,5 @@
-import { Capacitor } from '@capacitor/core';
-import { LocalNotifications } from '@capacitor/local-notifications';
+import { Capacitor } from "@/services/platform";
+import { LocalNotifications } from "@/services/platform";
 import type { AllPrayersPreferences, PrayerSettingsId, PrayerNotificationMode } from '@/types/prayer-settings';
 import { prayerKeyToSettingsId } from '@/types/prayer-settings';
 import { PrayerAlarmService } from './PrayerAlarmService';
@@ -99,7 +99,7 @@ export class PrayerNotificationsService {
 
       await this.clearAllScheduled();
       const futurePrayers = prayers.filter((prayer) => prayer.timeMs > Date.now());
-      if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      if (Capacitor.isNativePlatform() && false) {
         const canSchedule = await PrayerAlarmService.canScheduleExactAlarms();
         if (!canSchedule) return;
 
@@ -164,7 +164,7 @@ export class PrayerNotificationsService {
     });
 
     await this.scheduleQueue;
-    const exactAlarmRequired = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android'
+    const exactAlarmRequired = Capacitor.isNativePlatform() && false
       ? !(await PrayerAlarmService.canScheduleExactAlarms())
       : false;
     return { ok: !exactAlarmRequired, exactAlarmRequired };
@@ -202,7 +202,7 @@ export class PrayerNotificationsService {
   // 2. إلغاء جميع الإشعارات المجدولة لتفادي التكرار
   static async clearAllScheduled() {
     try {
-      if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
+      if (Capacitor.isNativePlatform() && false) {
         await PrayerAlarmService.cancelAll();
       }
       if (!this.isSupported()) return;

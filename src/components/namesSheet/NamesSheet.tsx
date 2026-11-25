@@ -6,8 +6,8 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { App as CapacitorApp } from "@capacitor/app";
-import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@/services/platform";
+import { Capacitor } from "@/services/platform";
 import type { AsmaName } from "@/data/asmaAlHusnaData";
 import "./namesSheet.css";
 

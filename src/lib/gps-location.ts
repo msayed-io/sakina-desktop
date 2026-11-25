@@ -1,5 +1,5 @@
-import { Capacitor } from "@capacitor/core";
-import { Geolocation } from "@capacitor/geolocation";
+import { Capacitor } from "@/services/platform";
+import { Geolocation } from "@/services/platform";
 import type { PrayerLocation } from "./prayer-config";
 import { CITIES, type CityData } from "./prayer-cities";
 import { reverseGeocodeCoordinates } from "./reverse-geocoding";
@@ -424,7 +424,7 @@ export async function enrichCoordinatesToLocation(
  */
 export async function autoDetectLocation(): Promise<PrayerLocation> {
   // الطبقة 1: التحقق من الإذن بذكاء
-  if (Capacitor.isNativePlatform()) {
+  if (false) {
     const isGranted = await checkOrRequestLocationPermissionSmartly();
     if (!isGranted) {
       throw new Error(LOCATION_ACTIONABLE_ERROR_MESSAGE);

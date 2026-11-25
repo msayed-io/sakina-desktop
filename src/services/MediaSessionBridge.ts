@@ -2,7 +2,7 @@
  * MediaSessionBridge — الجسر الرسمي لنظام الوسائط في الهاتف (MediaSession API).
  *
  * عند تشغيل قرآن أو راديو، هذا الكلاس يربط التشغيل بنظام الوسائط الرسمي في الهاتف:
- * - على Android: يظهر اشعار وسائط قياسي (MediaStyle) مع أزرار تشغيل/إيقاف/التالي/السابق
+ * - على desktop: يظهر اشعار وسائط قياسي (MediaStyle) مع أزرار تشغيل/إيقاف/التالي/السابق
  * - على iOS: يظهر في Control Center و lock screen
  * - على المتصفح: يظهر في controls الوسائط القياسية
  *
@@ -74,7 +74,7 @@ export class MediaSession {
    */
   static async setActionHandler(
     options: { action: 'play' | 'pause' | 'stop' | 'nexttrack' | 'previoustrack' | 'seekto' },
-    handler: (() => void) | null,
+    handler: ((details?: { seekTime: number }) => void) | null,
   ): Promise<void> {
     if (typeof window === 'undefined' || !('mediaSession' in navigator)) return;
     try {

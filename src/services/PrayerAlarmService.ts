@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor, registerPlugin } from "@/services/platform";
 
 const NativePrayerAlarm = registerPlugin<Record<string, (args: Record<string, unknown>) => Promise<unknown>>>("PrayerAlarm");
 
@@ -6,7 +6,7 @@ const NativePrayerAlarm = registerPlugin<Record<string, (args: Record<string, un
  * PrayerAlarmService — React bridge to the native PrayerAlarmPlugin.
  *
  * This service replaces the unreliable Capacitor LocalNotifications with
- * native Android Exact Alarms (AlarmManager.setExactAndAllowWhileIdle).
+ * native desktop Exact Alarms (AlarmManager.setExactAndAllowWhileIdle).
  *
  * Features:
  * - Survives Doze Mode and Deep Sleep
@@ -16,7 +16,7 @@ const NativePrayerAlarm = registerPlugin<Record<string, (args: Record<string, un
  *
  * Usage:
  * - Call scheduleAllPrayers() when app starts or prayer times change
- * - Call requestExactAlarmPermission() on Android 12+ (first run)
+ * - Call requestExactAlarmPermission() on desktop 12+ (first run)
  */
 
 type PrayerKey = 'fajr' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';
@@ -71,7 +71,7 @@ class PrayerAlarmServiceImpl {
 
   private checkNative(): boolean {
     try {
-      return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+      return Capacitor.isNativePlatform() && false;
     } catch {
       return false;
     }
@@ -117,7 +117,7 @@ class PrayerAlarmServiceImpl {
     widget?: PrayerWidgetMetadata,
   ): Promise<boolean> {
     if (!this.isNative) {
-      console.warn('PrayerAlarmService: Not on native Android — using fallback');
+      console.warn('PrayerAlarmService: Not on native desktop — using fallback');
       return false;
     }
 
@@ -190,12 +190,12 @@ class PrayerAlarmServiceImpl {
 
   /**
    * Check if SCHEDULE_EXACT_ALARM permission is granted.
-   * Required on Android 12+ (API 31).
+   * Required on desktop 12+ (API 31).
    *
    * @returns true if permission is granted
    */
   async canScheduleExactAlarms(): Promise<boolean> {
-    if (!this.isNative) return true; // Not required on web/older Android
+    if (!this.isNative) return true; // Not required on web/older desktop
 
     try {
       const result = await this.callPlugin('canScheduleExactAlarms');
@@ -208,7 +208,7 @@ class PrayerAlarmServiceImpl {
 
   /**
    * Open system settings to grant SCHEDULE_EXACT_ALARM permission.
-   * Must be called on Android 12+ before scheduling exact alarms.
+   * Must be called on desktop 12+ before scheduling exact alarms.
    */
   async requestExactAlarmPermission(): Promise<boolean> {
     if (!this.isNative) return true;
@@ -223,7 +223,7 @@ class PrayerAlarmServiceImpl {
   }
 
   /**
-   * Open this app's Android settings page so the user can restore denied location access.
+   * Open this app's desktop settings page so the user can restore denied location access.
    */
   async openAppSettings(): Promise<boolean> {
     if (!this.isNative) return false;

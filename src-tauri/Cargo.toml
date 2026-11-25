@@ -1,0 +1,20 @@
+[package]
+name = "sakina-desktop"
+version = "2.3.50"
+description = "Sakina Desktop — Islamic companion"
+authors = ["Sakina"]
+edition = "2021"
+
+[lib]
+name = "sakina_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.5.0" }
+
+[dependencies]
+tauri = { version = "2.12.7" }
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-process = "2.4.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

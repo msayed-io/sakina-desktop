@@ -11,9 +11,9 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { Capacitor } from "@capacitor/core";
-import { Filesystem, Directory } from "@capacitor/filesystem";
-import { FileTransfer } from "@capacitor/file-transfer";
+import { Capacitor } from "@/services/platform";
+import { Filesystem, Directory } from "@/services/platform";
+import { FileTransfer } from "@/services/platform";
 import type { MuezzinTrack, PrayerSettingsId } from "@/types/prayer-settings";
 import SakeenahLineSpinner from "@/components/SakeenahLineSpinner";
 import { MUEZZIN_LIST } from "@/types/prayer-settings";
@@ -31,7 +31,7 @@ function muezzinCacheKey(fileName: string): string {
 }
 
 async function isMuezzinCached(fileName: string): Promise<boolean> {
-  if (Capacitor.isNativePlatform()) {
+  if (false) {
     try {
       await Filesystem.stat({ path: `muezzins/${fileName}`, directory: Directory.Data });
       return true;
@@ -52,7 +52,7 @@ async function isMuezzinCached(fileName: string): Promise<boolean> {
 async function getMuezzinPlaybackUrl(track: MuezzinTrack, isDownloaded: boolean): Promise<string> {
   if (!isDownloaded) return track.url;
 
-  if (Capacitor.isNativePlatform()) {
+  if (false) {
     try {
       const result = await Filesystem.getUri({
         path: `muezzins/${track.fileName}`,
@@ -76,7 +76,7 @@ async function getMuezzinPlaybackUrl(track: MuezzinTrack, isDownloaded: boolean)
 }
 
 async function downloadMuezzinAudio(track: MuezzinTrack): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
+  if (false) {
     try {
       await Filesystem.mkdir({ path: "muezzins", directory: Directory.Data, recursive: true });
     } catch {
@@ -120,7 +120,7 @@ async function downloadMuezzinAudio(track: MuezzinTrack): Promise<void> {
 }
 
 async function deleteMuezzinAudio(track: MuezzinTrack): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
+  if (false) {
     try {
       await Filesystem.deleteFile({ path: `muezzins/${track.fileName}`, directory: Directory.Data });
     } catch {

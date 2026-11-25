@@ -1,6 +1,6 @@
 import html2canvas from 'html2canvas';
-import { Capacitor } from '@capacitor/core';
-import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from "@/services/platform";
+import { App as CapacitorApp } from "@/services/platform";
 import { saveHadithImage } from '@/services/hadith-share-native';
 import { exportShareImage } from '@/components/hadith-share/export-engine';
 import '@/components/hadith-share/sheet.css';

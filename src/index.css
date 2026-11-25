@@ -406,7 +406,7 @@ body {
    the app's cut-crystal recipe puts backdrop-filter (blur 24–36px + saturate)
    on fixed chromes AND on every card, so weak GPUs re-sample the whole
    backdrop every scroll frame — the felt cause of weak/steppy scrolling on
-   entry-level Android. This tier drops ONLY the per-frame re-sampling:
+   entry-level desktop. This tier drops ONLY the per-frame re-sampling:
    backgrounds, layout, spacing and colors are byte-identical, exactly like
    the existing prefers-reduced-transparency recipe (which this mirrors). */
 html.sk-lowpower .progressive-blur {

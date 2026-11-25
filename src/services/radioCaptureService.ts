@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@/services/platform";
 import type { RadioStation } from "@/types/radio";
 
 export type RadioCaptureState = "idle" | "recording" | "saving";
@@ -71,7 +71,7 @@ function chooseWebMimeType() {
 }
 
 function isNative() {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+  return Capacitor.isNativePlatform() && false;
 }
 
 export const RadioCaptureService = {

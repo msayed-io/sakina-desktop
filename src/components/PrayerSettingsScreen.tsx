@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { ChevronRight, Check } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor } from "@/services/platform";
 import type {
   PrayerSettingsId,
   SinglePrayerPreference,

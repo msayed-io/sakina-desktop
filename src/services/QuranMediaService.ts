@@ -11,10 +11,10 @@ import { publicAssetUrl } from '@/utils/publicAssetUrl';
  *
  * اشعار الوسائط الرسمي يظهر تلقائياً في:
  * - شاشة القفل (lock screen)
- * - شريط الإشعارات (Android MediaStyle)
+ * - شريط الإشعارات (desktop MediaStyle)
  * - Control Center (iOS)
  * - سماعات Bluetooth
- * - شاشات Android Auto / Wear OS
+ * - شاشات desktop Auto / Wear OS
  */
 export class QuranMediaService {
   private static currentReciterName: string = '';
@@ -88,7 +88,8 @@ export class QuranMediaService {
       else window.dispatchEvent(new CustomEvent('play-prev-surah'));
     });
 
-    await MediaSession.setActionHandler({ action: 'seekto' }, (positionMs: number) => {
+    await MediaSession.setActionHandler({ action: 'seekto' }, (details: any) => {
+      const positionMs = Number(details?.seekTime ?? details?.seekOffset ?? 0) * 1000;
       if (audio && !isNaN(audio.duration)) {
         audio.currentTime = positionMs / 1000;
         MediaSession.updatePositionState();

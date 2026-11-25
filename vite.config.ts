@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => {
   return {
     define: { __APP_VERSION__: JSON.stringify(pkg.version) },
     // Vercel serves from the domain root; Capacitor loads the bundle from its local WebView.
-    base: mode === 'android' ? './' : '/',
+    base: mode === 'desktop' ? './' : '/',
     plugins: [react(), tailwindcss()],  // Tailwind v4 design plugin + React
     resolve: {
       alias: {
@@ -30,7 +30,7 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/motion/') || id.includes('/framer-motion/')) return 'motion-vendor';
             if (id.includes('/lucide-react/')) return 'icons-vendor';
             if (id.includes('/adhan/')) return 'adhan-vendor';
-            if (id.includes('/@capacitor/') || id.includes('/@aparajita/')) return 'capacitor-vendor';
+            if (id.includes('/@tauri-apps/')) return 'tauri-vendor';
             return 'vendor';
           },
         },

@@ -1,6 +1,6 @@
 # سَكِينَة — Sakeenah
 
-سَكِينَة تطبيق إسلامي يعمل على الويب وAndroid، مع مصادقة Supabase، تخزين جلسات آمن على Android، ووظائف Sakeenah AI محمية عبر Supabase Edge Functions.
+سَكِينَة تطبيق إسلامي يعمل على الويب وWindows Desktop عبر Tauri 2، مع مصادقة Supabase، تخزين جلسات محلي آمن، ووظائف Sakeenah AI محمية عبر Supabase Edge Functions.
 
 ## التشغيل المحلي
 
@@ -56,28 +56,9 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_public_key
 
 لا تضف `GEMINI_API_KEY` أو `GOOGLE_CLIENT_SECRET` أو `SUPABASE_SERVICE_ROLE_KEY` إلى Vercel.
 
-## Android
+## سطح المكتب Windows
 
-قبل بناء APK:
-
-```bash
-npm run build
-npx cap sync android
-cd android
-bash ./gradlew assembleDebug --no-daemon
-```
-
-ينتج APK الاختبار في:
-
-```text
-android/app/build/outputs/apk/debug/app-debug.apk
-```
-
-يستخدم Android نفس Supabase Auth وEdge Functions. يجب أن يكون رابط Android التالي مضافًا في Supabase Redirect URLs:
-
-```text
-com.sakeenah.app://auth/callback
-```
+يُبنى التطبيق عبر Tauri 2 على Windows وينتج مثبت NSIS وMSI. تُحفظ مفاتيح توقيع التحديثات داخل أسرار GitHub Actions ولا تُضمّن في المستودع.
 
 ## قاعدة البيانات والأمان
 

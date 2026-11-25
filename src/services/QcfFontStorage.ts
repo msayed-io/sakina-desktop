@@ -1,7 +1,7 @@
-import { Capacitor } from '@capacitor/core';
-import { Filesystem, Directory } from '@capacitor/filesystem';
-import { FileTransfer } from '@capacitor/file-transfer';
-import { CapacitorZip } from '@capgo/capacitor-zip';
+import { Capacitor } from "@/services/platform";
+import { Filesystem, Directory } from "@/services/platform";
+import { FileTransfer } from "@/services/platform";
+import { CapacitorZip } from "@/services/platform";
 import localforage from 'localforage';
 
 const FONTS_DIR_NAME = 'qcf-fonts';
@@ -36,7 +36,7 @@ function fontId(pageNumber: number): string {
 }
 
 /**
- * Capacitor Filesystem.getUri() returns a file:// URI, while the Android Zip
+ * Capacitor Filesystem.getUri() returns a file:// URI, while the desktop Zip
  * plugin consumes an absolute filesystem path through java.io.File.
  */
 function nativePathFromUri(uri: string): string {
@@ -126,7 +126,7 @@ export const QcfFontStorage = {
       }
 
       // الحل الجذري: FileTransfer (native) يتجاوز WebView بالكامل في تنزيل الخطوط.
-      // على Android، FileTransfer يستخدم HttpURLConnection الأصلي الذي يتبع redirects
+      // على desktop، FileTransfer يستخدم HttpURLConnection الأصلي الذي يتبع redirects
       // بشكل صحيح ويتفادى ضغط الذاكرة من Base64 chunked processing في WebView.
       // مسار الويب لا يستدعي extractFonts إطلاقاً (early return في السطر 197).
       const fileInfo = await Filesystem.getUri({
@@ -158,9 +158,9 @@ export const QcfFontStorage = {
 
       onProgress?.(75, 'جاري فك ضغط وتجهيز 604 صفحة للمصحف الشريف...');
 
-      // Unzip in Directory.Data on Android and iOS
+      // Unzip in Directory.Data on desktop and iOS
       // CapacitorZip is statically imported at the top of the file.
-      // It registers a no-op web implementation via @capgo/capacitor-zip,
+      // It registers a no-op web implementation via desktop archive adapter,
       // so this is safe on both web and native.
       const Zip = CapacitorZip;
       const zipFileUri = await Filesystem.getUri({

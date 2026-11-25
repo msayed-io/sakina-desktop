@@ -32,7 +32,6 @@ function allowedOrigin(origin: string | null) {
     "http://localhost",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
-    "capacitor://localhost",
   ]).has(origin);
 }
 

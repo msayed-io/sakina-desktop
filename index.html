@@ -29,7 +29,7 @@
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden) applyTheme();
         });
-        // Weak-hardware tier: entry-level Android WebViews re-sample backdrop
+        // Weak-hardware tier: entry-level desktop WebViews re-sample backdrop
         // blur every frame during scroll (glass recipe everywhere) and choke.
         // Mirror of the app's existing prefers-reduced-transparency recipe,
         // applied only when the browser itself reports very limited hardware.

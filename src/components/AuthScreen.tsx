@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { App as CapacitorApp } from "@capacitor/app";
-import { Capacitor } from "@capacitor/core";
 import type { User } from "@supabase/supabase-js";
 import { ArrowRight } from "lucide-react";
 import {
   signInWithGoogle,
 } from "@/services/auth-service";
-import { trackAndroidUsageSignal } from "@/services/android-usage-signals";
 import "./AuthScreen.css";
 
 type LegalView = "terms" | "privacy";
@@ -205,15 +202,6 @@ export default function AuthScreen({
     setGoogleLoading(false);
   }, [nativeCallbackError]);
 
-  useEffect(() => {
-    if (!googleLoading || !Capacitor.isNativePlatform()) return;
-    const listenerPromise = CapacitorApp.addListener("appStateChange", ({ isActive }) => {
-      if (isActive) setGoogleLoading(false);
-    });
-    return () => {
-      void listenerPromise.then((listener) => listener.remove());
-    };
-  }, [googleLoading]);
 
   const handleGoogle = async () => {
     setGoogleLoading(true);
@@ -222,7 +210,6 @@ export default function AuthScreen({
     try {
       await signInWithGoogle();
     } catch (authError) {
-      void trackAndroidUsageSignal("login_failed", authError instanceof Error ? authError.name : "google_auth_error");
       setError(authErrorMessage(authError));
       setGoogleLoading(false);
     }
@@ -346,7 +333,7 @@ function PrivacyContent() {
       <LegalSection title="خصوصيتك أولًا" text="صُممت سكينة على مبدأ تقليل البيانات. لا نبيع بياناتك، ولا نستخدم معلومات الحساب لبناء ملفات إعلانية أو لتتبعك عبر تطبيقات أخرى." />
       <LegalSection title="ما الذي نحتاجه؟" text="عند إنشاء حساب عبر Google، يحتفظ نظام المصادقة بالبيانات اللازمة للحساب. نستخدمها لإتمام تسجيل الدخول وعرض حسابك داخل التطبيق." />
       <LegalSection title="الموقع وإعدادات الصلاة" text="قد يطلب التطبيق الموقع لتحديد المدينة ومواقيت الصلاة عند تفعيل تحديد الموقع. تُستخدم إعدادات المدينة والمواقيت لتشغيل الوظيفة المطلوبة، ولا نبيع سجل موقعك أو نستخدمه للإعلانات." />
-      <LegalSection title="التخزين والأمان" text="تُحفظ جلسة الدخول عبر أدوات Supabase، ويستخدم Android التخزين الآمن المتاح في التطبيق." />
+      <LegalSection title="التخزين والأمان" text="تُحفظ جلسة الدخول عبر أدوات Supabase، ويستخدم desktop التخزين الآمن المتاح في التطبيق." />
       <LegalSection title="ما لا نفعله" text="لا نبيع معلوماتك، ولا نؤجرها، ولا نشاركها لأغراض تسويقية. لا تطلب سكينة منك كلمات السر أو رموز Google عبر الرسائل. لا تضع أي بيانات حساسة داخل المحادثات أو الحقول غير المخصصة لها." />
       <LegalSection title="اختياراتك" text="يمكنك تسجيل الخروج من داخل التطبيق، كما يمكنك إيقاف إذن الموقع من إعدادات الهاتف." />
       <LegalSection title="تغييرات السياسة" text="إذا تغيّرت طريقة معالجة البيانات، سنحدّث هذه الصفحة داخل التطبيق ونوضح تاريخ التحديث. استمرارك في استخدام سكينة بعد التحديث يعني اطلاعك على النص الجديد." />

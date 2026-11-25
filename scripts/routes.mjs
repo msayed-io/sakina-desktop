@@ -33,6 +33,5 @@ export const screens = [
 export const notAudited = [
   { name: 'quran-reader', reason: 'يتطلب نسخ مصحف محمّل على الجهاز — غير قابل للوصول في headless.' },
   { name: 'map-picker', reason: 'يعرض خريطة OSM/CARTO — طلبات الشبكة تُحظر/تُجهض في البيئة.' },
-  { name: 'battery-modal', reason: 'يظهر فقط على Android مع تحسين البطارية مفعّل — لا يظهر في headless.' },
   { name: 'shared-conversation', reason: 'يتطلب رابط مشاركة صالح (token) من الخادم.' },
 ];

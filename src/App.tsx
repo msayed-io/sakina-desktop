@@ -11,8 +11,6 @@ import React, {
   Suspense,
 } from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { Capacitor } from "@capacitor/core";
-import { App as CapacitorApp } from "@capacitor/app";
 import AuthScreen from "@/components/AuthScreen";
 import SakeenahLineSpinner from "@/components/SakeenahLineSpinner";
 import ProgressiveBlur from "@/components/ProgressiveBlur";
@@ -22,8 +20,6 @@ import type { AuthUser } from "@/services/auth-service";
 import {
   getCurrentSession,
   handleAuthCallback,
-  listenForNativeAuthCallback,
-  listenForNativeSharedConversationLink,
   subscribeToAuthState,
   signOut,
 } from "@/services/auth-service";
@@ -72,7 +68,7 @@ const LazyHadith = lazy(loadHadith), LazyLibrary = lazy(loadLibrary), LazyAi = l
 const LazyAsma = lazy(loadAsma), LazySettings = lazy(loadSettings), LazyPrayerSettings = lazy(loadPrayerSettings);
 
 // Prepare screen code during the existing splash without mounting screens or
-// starting their data-fetching effects. Android modules are bundled locally.
+// starting their data-fetching effects. desktop modules are bundled locally.
 const preparedScreens: {
   azkar?: Awaited<ReturnType<typeof loadAzkar>>["default"];
   counter?: Awaited<ReturnType<typeof loadCounter>>["default"];
@@ -121,16 +117,10 @@ import { PrayerNotificationsService } from "@/services/PrayerNotificationsServic
 import { PrayerAlarmService } from "@/services/PrayerAlarmService";
 import { syncSakeenahClarity } from "@/services/sakeenah-clarity";
 import {
-  createAndroidUsageSignalTransport,
-  setAndroidUsageSignalTransport,
-  trackAndroidUsageSignal,
-} from "@/services/android-usage-signals";
-import {
   createPrayerReminderEvent,
   getReminderRemainingSeconds,
   getReminderState,
 } from "@/services/prayer-reminder-state";
-import BatteryOptimizationModal from "@/components/BatteryOptimizationModal";
 import type { AllPrayersPreferences, PrayerSettingsId } from "@/types/prayer-settings";
 import { loadPrayerPreferences, savePrayerPreferences, prayerKeyToSettingsId } from "@/types/prayer-settings";
 
@@ -290,8 +280,6 @@ function AuthenticatedApp() {
   const [locationError, setLocationError] = useState<string | null>(null);
   const [showAzkarCounter, setShowAzkarCounter] = useState(false);
   const [showAsmaAlHusna, setShowAsmaAlHusna] = useState(false);
-  const [showBatteryModal, setShowBatteryModal] = useState(false);
-  const [permissionRevision, setPermissionRevision] = useState(0);
   const [azkarCounterType, setAzkarCounterType] =
     useState<AzkarCounterType>("morning");
   const [hisnCategory, setHisnCategory] = useState<string>("");
@@ -459,30 +447,12 @@ function AuthenticatedApp() {
     };
 
     void bootstrapAuth();
-    const stopNativeCallback = listenForNativeAuthCallback(
-      (session) => {
-        if (disposed) return;
-        setCurrentUser(session?.user ?? null);
-        if (session) setNativeAuthError(null);
-      },
-      () => {
-        if (!disposed) {
-          setNativeAuthError(
-            "تعذر إكمال تسجيل الدخول بعد العودة من Google. أعد المحاولة، وإذا تكررت المشكلة فتحقق من رابط Android في إعدادات Supabase.",
-          );
-        }
-      },
-    );
     const stopAuthSubscription = subscribeToAuthState((event, session) => {
       if (!disposed) setCurrentUser(session?.user ?? null);
-      if (event === "SIGNED_IN" && session) {
-        void trackAndroidUsageSignal("login_success");
-      }
     });
 
     return () => {
       disposed = true;
-      stopNativeCallback();
       stopAuthSubscription();
     };
   }, []);
@@ -494,13 +464,6 @@ function AuthenticatedApp() {
   const shouldShowQuranNav = activeTab === "quran" && quranHideNav;
   const shouldShowHadithNav = activeTab === "hadith" && hadithHideNav;
 
-  useEffect(() => {
-    const stopSharedLinkListener = listenForNativeSharedConversationLink((token) => {
-      localStorage.setItem("sakeenah_pending_share_token", token);
-      setPendingSharedToken(token);
-    });
-    return stopSharedLinkListener;
-  }, []);
 
   useEffect(() => {
     if (!isAuthReady) return;
@@ -533,39 +496,8 @@ function AuthenticatedApp() {
     };
   }, [currentUser, isAuthReady, pendingSharedToken]);
 
-  // طلب أذونات الصلاة تلقائياً بعد اكتمال إذن الموقع.
-  // هذا يضمن أن التطبيق يطلب كل الأذونات اللازمة للإشعارات والأذان
-  // بدون انتظار تفاعل المستخدم مع BatteryOptimizationModal.
   useEffect(() => {
-    async function requestPrayerPermissions() {
-      try {
-        if (!locationPermissionFlowDone) return;
-
-        // 1. طلب إذن الإشعارات (POST_NOTIFICATIONS على Android 13+)
-        const notificationStatus = await PrayerNotificationsService.getPermissionStatus();
-        if (notificationStatus !== 'granted') {
-          await PrayerNotificationsService.requestPermission();
-        }
-
-        // 2. فحص إذن الجداول الدقيقة (SCHEDULE_EXACT_ALARM على Android 12+)
-        const { PrayerAlarmService } = await import('@/services/PrayerAlarmService');
-        const exactAlarmAvailable = await PrayerAlarmService.canScheduleExactAlarms();
-
-        // 3. إذا كان إذن الجداول الدقيقة غير متاح، اعرض الـ modal لإرشاد المستخدم
-        // (هذا الإذن يتطلب فتح الإعدادات يدوياً — لا يمكن طلبه برمجياً)
-        if (!exactAlarmAvailable) {
-          setShowBatteryModal(true);
-        }
-
-        // 4. تحديث permissionRevision لإعادة فحص الحالة
-        setPermissionRevision((prev) => prev + 1);
-      } catch (error) {
-        console.warn('Prayer permission request failed:', error);
-      }
-    }
-
-    const timer = setTimeout(requestPrayerPermissions, 2000);
-    return () => clearTimeout(timer);
+    if (locationPermissionFlowDone) void PrayerNotificationsService.requestPermission();
   }, [locationPermissionFlowDone]);
 
   // Preload QCF fonts for all app verses (splash, home prayer reflections, settings)
@@ -693,7 +625,7 @@ function AuthenticatedApp() {
     const reconcileNotifications = async () => {
       try {
         // Keep permission acquisition separate from location acquisition so
-        // Android never receives competing system dialogs.
+        // desktop never receives competing system dialogs.
         const permissionStatus = await PrayerNotificationsService.getPermissionStatus();
         const granted = permissionStatus === 'granted';
         if (disposed) return;
@@ -790,7 +722,6 @@ function AuthenticatedApp() {
     isBaqarahReminderEnabled,
     baqarahReminderTime,
     prayerPrefs,
-    permissionRevision,
     // بيانات الويدجت — تُرسَل مع نفس النداء، فإعادة الجدولة عند تغيّرها
     // تُحدِّث الويدجت أيضًا دون مسار إضافي.
     placeNameOnly,
@@ -985,25 +916,11 @@ function AuthenticatedApp() {
     void handleAutoDetectLocation().finally(() => setLocationPermissionFlowDone(true));
   }, [handleAutoDetectLocation, isAutoLocation]);
 
-  // Refresh location after returning from background so travel/timezone changes apply immediately.
   useEffect(() => {
-    if (!isAutoLocation || !Capacitor.isNativePlatform()) return;
-
-    let disposed = false;
-    let listener: { remove: () => Promise<void> } | null = null;
-    void CapacitorApp.addListener("appStateChange", ({ isActive }) => {
-      if (!disposed && isActive) void refreshLocationAfterResume();
-    }).then((handle) => {
-      if (disposed) void handle.remove();
-      else listener = handle;
-    }).catch((error) => {
-      console.warn("Unable to listen for app state changes:", error);
-    });
-
-    return () => {
-      disposed = true;
-      if (listener) void listener.remove();
-    };
+    if (!isAutoLocation) return;
+    const onVisible = () => { if (document.visibilityState === "visible") void refreshLocationAfterResume(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, [refreshLocationAfterResume, isAutoLocation]);
 
   // ملاحظة: المنظومة المرجعية لا تستخدم watchPosition مستمرًا؛ التحديث
@@ -1146,15 +1063,6 @@ function AuthenticatedApp() {
      ═══════════════════════════════════════════════════════════════════ */
   return (
       <div dir="rtl" className="min-h-screen w-full overflow-x-hidden bg-[var(--sk-bg)] text-[var(--sk-label)]">
-      {/* ── Battery Optimization Modal ── */}
-      {showBatteryModal && (
-        <BatteryOptimizationModal
-          onDismiss={(refresh = false) => {
-            setShowBatteryModal(false);
-            if (refresh) setPermissionRevision((revision) => revision + 1);
-          }}
-        />
-      )}
 
       {/* ── Azkar Counter Overlay (full screen) ── */ }
       {showAzkarCounter && (
@@ -1876,29 +1784,6 @@ function AuthenticatedApp() {
 export default function App() {
   const sharedToken = getPublicShareTokenFromPath();
 
-  useEffect(() => {
-    const nativeTransport = Capacitor.isNativePlatform()
-      ? createAndroidUsageSignalTransport()
-      : null;
-    setAndroidUsageSignalTransport(nativeTransport);
-    void trackAndroidUsageSignal("app_open");
-
-    const handleWindowError = (event: ErrorEvent) => {
-      void trackAndroidUsageSignal("app_error", event.error instanceof Error ? event.error.name : "window_error");
-    };
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      const reason = event.reason;
-      void trackAndroidUsageSignal("app_error", reason instanceof Error ? reason.name : "unhandled_rejection");
-    };
-
-    window.addEventListener("error", handleWindowError);
-    window.addEventListener("unhandledrejection", handleUnhandledRejection);
-    return () => {
-      window.removeEventListener("error", handleWindowError);
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection);
-      setAndroidUsageSignalTransport(null);
-    };
-  }, []);
 
   useEffect(() => {
     if (!sharedToken) return;

@@ -2,7 +2,6 @@ import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import SplashScreen from "./components/SplashScreen";
 import { useDarkRims } from "./theme/useDarkRims";
-import { startOtaUpdater } from "./services/otaUpdater";
 import "./index.css";
 
 // Start fetching the application bundle immediately, but do not make its
@@ -16,6 +15,20 @@ const appModulePromise = import("./App").then(async (module) => {
   return module;
 });
 const App = lazy(() => appModulePromise);
+
+async function startDesktopUpdater(): Promise<void> {
+  if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+  try {
+    const { check } = await import("@tauri-apps/plugin-updater");
+    const update = await check();
+    if (!update) return;
+    await update.downloadAndInstall();
+    const { relaunch } = await import("@tauri-apps/plugin-process");
+    await relaunch();
+  } catch (error) {
+    console.warn("Desktop updater check failed:", error);
+  }
+}
 
 const isPublicShare = /^\/shared\/chat\/[A-Za-z0-9_-]{32,96}\/?$/.test(window.location.pathname);
 
@@ -49,8 +62,7 @@ function Boot() {
   );
 }
 
-// تحديثات الويب الصامتة: تعمل داخل التطبيق الأصلي فقط، وبلا أي واجهة.
-startOtaUpdater();
+void startDesktopUpdater();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
