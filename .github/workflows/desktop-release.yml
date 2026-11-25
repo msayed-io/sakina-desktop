@@ -85,7 +85,7 @@ jobs:
           $out = "release-assets"
           New-Item -ItemType Directory -Force $out | Out-Null
           Get-ChildItem -Recurse src-tauri/target/release/bundle -File |
-            Where-Object { $_.Extension -in '.exe','.msi','.sig' -or $_.Name -like '*.zip' } |
+            Where-Object { $_.Extension -in '.exe','.msi','.sig' } |
             Copy-Item -Destination $out
           if (-not (Get-ChildItem $out -File)) { throw 'No Windows release artifacts were produced.' }
       - name: Create GitHub Release
@@ -101,11 +101,11 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         shell: pwsh
         run: |
-          $zip = Get-ChildItem release-assets -Filter '*.nsis.zip' | Select-Object -First 1
-          $sig = Get-ChildItem release-assets -Filter '*.nsis.zip.sig' | Select-Object -First 1
-          if (-not $zip -or -not $sig) { throw 'NSIS updater bundle or signature is missing.' }
+          $installer = Get-ChildItem release-assets -Filter '*-setup.exe' | Select-Object -First 1
+          $sig = Get-ChildItem release-assets -Filter '*-setup.exe.sig' | Select-Object -First 1
+          if (-not $installer -or -not $sig) { throw 'NSIS updater installer or signature is missing.' }
           $signature = (Get-Content $sig.FullName -Raw).Trim()
-          $encoded = [Uri]::EscapeDataString($zip.Name)
+          $encoded = [Uri]::EscapeDataString($installer.Name)
           $manifest = [ordered]@{
             version = $env:VERSION
             notes = "Sakina Desktop $env:VERSION"
