@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<WixLocalization Culture="ar-SA" Language="1025" Codepage="1256" SummaryInformationCodepage="1256" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+<WixLocalization Culture="ar-SA" Language="1025" Codepage="1256" xmlns="http://schemas.microsoft.com/wix/2006/localization">
   <String Id="LaunchApp">تشغيل سَكِينَة</String>
   <String Id="DowngradeErrorMessage">تم تثبيت إصدار أحدث من سَكِينَة بالفعل.</String>
   <String Id="PathEnvVarFeature">إضافة موقع تثبيت سَكِينَة إلى متغير PATH.</String>

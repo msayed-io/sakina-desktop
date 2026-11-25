@@ -96,8 +96,8 @@ jobs:
           $localeText = Get-Content $localePath -Raw
           [xml]$locale = $localeText
           $root = $locale.DocumentElement
-          if ($root.LocalName -ne 'WixLocalization' -or $root.GetAttribute('Culture') -ne 'ar-SA' -or $root.GetAttribute('Codepage') -ne '1256' -or $root.GetAttribute('SummaryInformationCodepage') -ne '1256') {
-            throw 'The Arabic WiX localization must use culture ar-SA and code page 1256 for both MSI database streams.'
+          if ($root.LocalName -ne 'WixLocalization' -or $root.GetAttribute('Culture') -ne 'ar-SA' -or $root.GetAttribute('Codepage') -ne '1256' -or $root.HasAttribute('SummaryInformationCodepage')) {
+            throw 'The Arabic WiX 3 localization must use culture ar-SA and Codepage 1256 without unsupported summary-information attributes.'
           }
           [System.Text.Encoding]::RegisterProvider([System.Text.CodePagesEncodingProvider]::Instance)
           $encoding = [System.Text.Encoding]::GetEncoding(
