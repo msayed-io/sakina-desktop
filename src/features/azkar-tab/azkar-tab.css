@@ -127,11 +127,11 @@ html[data-theme="dark"] .azk .sk-rim-nested {
 /* ---------- رأس الصفحة ---------- */
 .azk .top {
   position: fixed;
-  top: 0;
-  inset-inline: 0;
-  max-width: 390px;
-  margin-inline: auto;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 16px 0;
+  top: var(--capsule-rail-top);
+  inset-inline: var(--capsule-rail-side);
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
   z-index: 40;
   display: flex;
   justify-content: space-between;
@@ -172,12 +172,10 @@ html[data-theme="dark"] .azk .sk-rim-nested {
 }
 
 @media (min-width: 900px) {
-  .azk .top,
   .azk .page {
     max-width: 960px;
   }
 
-  .azk .top,
   .azk .page {
     padding-inline: 24px;
   }

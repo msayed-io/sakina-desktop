@@ -515,7 +515,7 @@ export default function SettingsPage({
         </section>
       </div>
 
-      <header className="st-topbar">
+      <header className="st-topbar desktop-capsule-rail">
         <h1 className="cut-crystal-capsule sk-rim st-role-title">الإعدادات</h1>
         <button
           type="button"

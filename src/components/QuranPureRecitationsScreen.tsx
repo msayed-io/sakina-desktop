@@ -271,7 +271,7 @@ export default function QuranPureRecitationsScreen({
       <div className="absolute top-0 right-0 w-full h-[320px] bg-gradient-to-b from-[#b88a4f]/10 dark:from-[var(--sk-accent)]/10 to-transparent pointer-events-none" />
       <div className="absolute bottom-[-12%] left-[-14%] w-[280px] h-[280px] bg-[#deab65]/10 dark:bg-[var(--sk-accent-bright)]/10 rounded-full blur-[110px] pointer-events-none" />
 
-      <header className="fixed top-6 left-6 right-6 z-40 flex items-center justify-between pointer-events-none">
+      <header className="desktop-capsule-rail z-40">
         <div className="cut-crystal-capsule sk-rim rounded-full px-4 h-10 flex items-center gap-2 shadow-md pointer-events-auto">
           <BookOpenText size={16} className="text-[var(--sk-accent)]" />
           <span className="text-[14px] font-bold">التلاوات النقية</span>

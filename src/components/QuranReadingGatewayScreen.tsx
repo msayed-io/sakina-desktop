@@ -101,7 +101,7 @@ export default function QuranReadingGatewayScreen({ onReadSurah, onModeChange }:
       <div className="absolute bottom-[-10%] right-[-10%] w-[250px] h-[250px] bg-[#deab65]/5 dark:bg-[var(--sk-accent-bright)]/5 rounded-full blur-[100px] pointer-events-none" />
 
       {/* Floating Top Elements */}
-      <div className="fixed top-6 left-6 right-6 flex items-center justify-between z-40 pointer-events-none">
+      <div className="desktop-capsule-rail z-40">
         {/* Right Element (in RTL): Quran Capsule with Apple UI Dropdown */}
         <div className="relative pointer-events-auto">
           <button

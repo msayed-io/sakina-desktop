@@ -158,7 +158,7 @@ export const PrayerSettingsScreen = React.memo(function PrayerSettingsScreen({
       <div className="absolute bottom-[-10%] left-[-10%] w-[250px] h-[250px] bg-[#deab65]/5 dark:bg-[var(--sk-accent-bright)]/5 rounded-full blur-[100px] pointer-events-none" />
 
       {/* ── FLOATING TOP HEADER ── */}
-      <div className="fixed top-6 left-5 right-5 flex items-center justify-between z-45 pointer-events-none">
+      <div className="desktop-capsule-rail z-[45]">
         <div className="cut-crystal-capsule sk-rim px-5 h-10 rounded-full shadow-md flex items-center justify-center pointer-events-auto">
           <span className="text-[14.5px] font-bold text-[var(--sk-label)] whitespace-nowrap pt-0.5">
             {headerTitle}

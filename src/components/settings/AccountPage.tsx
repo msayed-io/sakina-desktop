@@ -197,7 +197,7 @@ export default function AccountPage({
         </section>
       </div>
 
-      <header className="st-topbar">
+      <header className="st-topbar desktop-capsule-rail">
         <h1 className="cut-crystal-capsule sk-rim st-role-title">الحساب</h1>
         <div className="st-end">
           <button

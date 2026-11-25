@@ -139,7 +139,7 @@ export default function AsmaAlHusnaScreen({ onClose }: Props) {
     >
       <ProgressiveBlur inline />
       {/* ── FLOATING HEADER ── */}
-      <div className="fixed top-6 left-6 right-6 flex items-center justify-between z-40 pointer-events-none">
+      <div className="desktop-capsule-rail z-40">
         {/* Right Side (First in RTL): Title Capsule */}
         <div className="px-5 h-10 cut-crystal-capsule sk-rim flex items-center justify-center pointer-events-auto">
           <span className="text-[13.5px] font-bold text-[var(--sk-label)] whitespace-nowrap pt-0.5">

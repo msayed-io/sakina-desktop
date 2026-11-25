@@ -1084,7 +1084,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
         )}
 
       {/* ── FLOATING TOP HEADER ── */}
-      <div className="absolute top-6 left-5 right-5 flex items-center justify-between z-[45] pointer-events-none">
+      <div className="desktop-capsule-rail z-[45]">
         <div className="flex items-center gap-2 pointer-events-auto">
           <button
             type="button"
