@@ -72,6 +72,20 @@ jobs:
           $config | ConvertTo-Json -Depth 20 | Set-Content src-tauri/tauri.conf.json
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Host "Building Sakina Desktop v$version"
+      - name: Validate Windows MSI product name encoding
+        shell: pwsh
+        run: |
+          $config = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $encoding = [System.Text.Encoding]::GetEncoding(
+            1252,
+            [System.Text.EncoderExceptionFallback]::new(),
+            [System.Text.DecoderExceptionFallback]::new()
+          )
+          try {
+            $null = $encoding.GetBytes([string]$config.productName)
+          } catch [System.Text.EncoderFallbackException] {
+            throw "Tauri productName '$($config.productName)' is not representable in Windows-1252, which WiX uses for this MSI. Keep Arabic branding in app.windows[].title and use a Windows-1252-compatible MSI productName."
+          }
       - name: Build web assets
         run: npm run build
       - name: Build signed Tauri installers

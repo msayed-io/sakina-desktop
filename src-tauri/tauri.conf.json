@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "سَكِينَة",
+  "productName": "Sakina Desktop",
   "version": "2.3.50",
   "identifier": "com.sakeenah.desktop",
   "build": {
