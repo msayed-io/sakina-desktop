@@ -1125,9 +1125,12 @@ function AuthenticatedApp() {
               alt={`خلفية ${state.current.name}`}
               className="hero-image absolute inset-0 h-full w-full object-cover pointer-events-none z-0 will-change-transform [transform:translateZ(0)]"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#180d07]/65 via-[#2a170f]/30 to-[var(--sk-bg)] pointer-events-none z-[1] will-change-transform [transform:translateZ(0)]" />
+            <div
+              className="absolute inset-0 bg-gradient-to-b from-[#180d07]/65 via-[#2a170f]/30 to-[var(--sk-bg)] pointer-events-none z-[1] will-change-transform [transform:translateZ(0)] transition-opacity duration-300"
+              style={{ opacity: isScrolled ? 1 : 0 }}
+            />
 
-            <div className="relative z-[2] mx-auto w-full max-w-[390px] px-4 pb-7 pt-6">
+            <div className="relative z-[2] mx-auto w-full max-w-[960px] px-6 pb-7 pt-6">
               <header
                 className="mb-8 flex items-center justify-between text-[#fff9f1] transition-all duration-300 ease-in-out"
                 style={{
@@ -1332,7 +1335,7 @@ function AuthenticatedApp() {
             </div>
           </section>
 
-          <section className="mx-auto w-full max-w-[390px] px-4 pb-24 pt-5">
+          <section className="mx-auto w-full max-w-[960px] px-6 pb-24 pt-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-[26px] font-display font-bold text-[var(--sk-label)]">
                 مواقيت اليوم
@@ -1487,7 +1490,7 @@ function AuthenticatedApp() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -20, scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 380, damping: 28 }}
-                className="fixed top-4 left-0 right-0 z-50 mx-auto w-full max-w-[390px] px-4 flex items-center justify-between pointer-events-none"
+                className="fixed top-4 left-0 right-0 z-50 mx-auto w-full max-w-[960px] px-6 flex items-center justify-between pointer-events-none"
               >
                 {/* Settings button in glassmorphic capsule */}
                 <button
@@ -1512,7 +1515,6 @@ function AuthenticatedApp() {
         {/* TAB: AZKAR */}
         {(visitedTabs.has("azkar") || activeTab === "azkar") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل الأذكار..." />}>
-            {activeTab === "azkar" && !showAzkarCounter && !showAsmaAlHusna && <ProgressiveBlur />}
             <div className={`w-full overflow-x-hidden ${activeTab === "azkar" ? "block" : "hidden"}${activeTab === "azkar" && showAzkarCounter ? " invisible" : ""}`}>
               <AzkarTabScreen
                 onOpenAzkarCounter={handleOpenAzkarCounter}

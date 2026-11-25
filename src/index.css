@@ -396,7 +396,16 @@ html[data-theme="dark"] .ai-composer-pill {
    children before they can reach the document. */
 html,
 body {
-  overscroll-behavior: auto;
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+#root {
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  overscroll-behavior: none;
 }
 [data-scroll-container] {
   overscroll-behavior: contain;

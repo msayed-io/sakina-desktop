@@ -171,6 +171,31 @@ html[data-theme="dark"] .azk .sk-rim-nested {
   -webkit-font-smoothing: antialiased;
 }
 
+@media (min-width: 900px) {
+  .azk .top,
+  .azk .page {
+    max-width: 960px;
+  }
+
+  .azk .top,
+  .azk .page {
+    padding-inline: 24px;
+  }
+
+  .azk .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .azk .cat {
+    min-height: 142px;
+  }
+
+  .azk .sec {
+    margin-top: 28px;
+  }
+}
+
 /* ---------- بطاقة الأسماء الحسنى ---------- */
 .azk .hero {
   position: relative;
