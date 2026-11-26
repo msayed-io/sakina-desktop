@@ -209,8 +209,12 @@ export default React.memo(function AzkarTabScreen({
     });
   }, [hisnCategories, chip, query]);
 
-  const canCollapse = chip === "all" && !query.trim() && hisnCategories.length > HISN_PAGE_SIZE;
-  const shown = canCollapse && !expanded ? filtered.slice(0, HISN_PAGE_SIZE) : filtered;
+  /* الأبواب تُعرض في عمودين، والعدد فردي ⇒ آخر صف يبقى فيه باب واحد فيبدو أحد
+     العمودين أقصر. لذلك قائمة الطي تُقتطع إلى عدد زوجي، والزر يعرض الباقي
+     الحقيقي. عند «عرض باقي الأبواب» تُرسم كل الأبواب في فهارسها الأصلية. */
+  const collapsedLimit = HISN_PAGE_SIZE - 1;
+  const canCollapse = chip === "all" && !query.trim() && hisnCategories.length > collapsedLimit;
+  const shown = canCollapse && !expanded ? filtered.slice(0, collapsedLimit) : filtered;
 
   /* إعادة الظهور عند تغيير القائمة — نفس سلوك الملف */
   const [listAnimKey, setListAnimKey] = useState(0);
@@ -398,7 +402,7 @@ export default React.memo(function AzkarTabScreen({
             </div>
 
             <div className="satin">
-              <div className="fade" key={listAnimKey} data-collapsed={canCollapse && !expanded ? "true" : "false"}>
+              <div className="fade" key={listAnimKey}>
                 {shown.length > 0 ? (
                   shown.map(([cat, count]) => {
                     return (
@@ -438,7 +442,7 @@ export default React.memo(function AzkarTabScreen({
               >
                 {expanded
                   ? "عرض أقل"
-                  : `عرض باقي الأبواب (${ar(hisnCategories.length - HISN_PAGE_SIZE)})`}
+                  : `عرض باقي الأبواب (${ar(hisnCategories.length - collapsedLimit)})`}
                 <ChevronDown className="i" strokeWidth={1.9} />
               </button>
             )}

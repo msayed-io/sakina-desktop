@@ -716,11 +716,3 @@ html[data-theme="light"] .azk .qf-specular-rim {
 [data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .row + .row::before {
   display: none;
 }
-
-/* The Hisn grid is two columns; an odd number of chapters leaves one card alone
-   in the last row, so the left column looks short. While collapsed, the odd
-   tail card steps out — it returns to its exact place the moment the user asks
-   for the remaining chapters (data-collapsed flips to false). */
-[data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .fade[data-collapsed="true"] > .row:nth-child(odd):nth-last-child(1) {
-  display: none;
-}
