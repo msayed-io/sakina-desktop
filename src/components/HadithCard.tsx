@@ -20,9 +20,9 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
 
   return (
     <div className="w-full flex-shrink-0 snap-center px-2 flex flex-col justify-start pt-2">
-      <div className="cut-crystal-panel rounded-[28px] p-5 hover:scale-[1.01] transition-all shadow-md flex flex-col max-h-[85vh] md:max-h-full overflow-hidden">
+      <div className="cut-crystal-panel rounded-[28px] p-4 hover:scale-[1.01] transition-all shadow-md flex flex-col max-h-[85vh] md:max-h-full overflow-hidden">
         {/* Header */}
-        <div className="mb-3 flex items-center gap-3 shrink-0">
+        <div className="mb-2 flex items-center gap-3 shrink-0">
           <div className="flex h-9 w-9 items-center justify-center rounded-[12px] bg-gradient-to-br from-[var(--sk-accent-bright)] to-[var(--sk-accent)] text-[var(--sk-on-espresso)] shadow-sm border border-[var(--sk-accent-variant)]">
             <BookOpenText className="text-white h-4 w-4" strokeWidth={2} />
           </div>
@@ -38,7 +38,7 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
             «{todayHadith.text}»
           </p>
 
-          <div className="mt-3 flex items-center justify-between shrink-0">
+          <div className="mt-2 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--sk-accent)]"></span>
               <p className="text-[10px] font-bold text-[var(--sk-accent)]">
@@ -48,12 +48,12 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
           </div>
 
           {/* Accordion Buttons */}
-          <div className="mt-4 flex flex-col gap-2">
+          <div className="mt-3 flex flex-col gap-1.5">
             {/* Explanation Button */}
             <div className="overflow-hidden rounded-[20px] border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40 dark:bg-white/[0.05]">
               <button
                 onClick={() => toggleSection("explanation")}
-                className="flex w-full items-center justify-between px-3 py-2.5 text-right transition-colors hover:bg-white/50"
+                className="flex w-full items-center justify-between px-3 py-2 text-right transition-colors hover:bg-white/50"
               >
                 <div className="flex items-center gap-2">
                   <BookOpenText
@@ -98,7 +98,7 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
             <div className="overflow-hidden rounded-[20px] border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40 dark:bg-white/[0.05]">
               <button
                 onClick={() => toggleSection("benefits")}
-                className="flex w-full items-center justify-between px-3 py-2.5 text-right transition-colors hover:bg-white/50"
+                className="flex w-full items-center justify-between px-3 py-2 text-right transition-colors hover:bg-white/50"
               >
                 <div className="flex items-center gap-2">
                   <Sparkles
@@ -145,7 +145,7 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
             <div className="overflow-hidden rounded-[20px] border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40 dark:bg-white/[0.05]">
               <button
                 onClick={() => toggleSection("action")}
-                className="flex w-full items-center justify-between px-3 py-2.5 text-right transition-colors hover:bg-white/50"
+                className="flex w-full items-center justify-between px-3 py-2 text-right transition-colors hover:bg-white/50"
               >
                 <div className="flex items-center gap-2">
                   <Lightbulb

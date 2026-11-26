@@ -664,6 +664,39 @@ html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
   object-position: center center;
 }
 
+/* The prayer artwork is portrait (1143x2048). Covering a wide desktop window
+   with it zoomed it roughly 3x and threw most of the picture away, and every
+   window resize re-framed it. On desktop the artwork is shown whole — contain,
+   never cropped and never stretched — over a blurred, dimmed copy of itself
+   that fills the rest of the field, so the hero keeps a full bleed without the
+   picture being blown up by the window width. */
+.hero-image-ambient {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(40px) saturate(1.15) brightness(0.7);
+  transform: scale(1.16);
+  transform-origin: center center;
+  pointer-events: none;
+}
+[data-sakina-desktop-runtime="true"] .hero-image {
+  /* Natural ratio: the height fills the hero and the width follows the artwork,
+     so nothing is cropped, stretched or blown up by the window width. */
+  left: 50%;
+  right: auto;
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: center 45%;
+  transform: translateX(-50%) translateZ(0);
+  /* Feather the two vertical edges into the blurred field so the artwork never
+     ends in a straight line. */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
+}
+
 .hero-bottom-fade {
   position: absolute;
   inset-inline: 0;
@@ -1674,15 +1707,22 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
    runtime-scoped: real phone layouts and the existing carousel stay intact. */
 [data-sakina-desktop-runtime="true"] .home-prayer-carousel {
   width: 100%;
-  /* 800 = 720 of card + the room the shadow needs on both sides. */
-  max-width: 800px;
+  /* 640 = 560 of card + 2x40 of shadow room inside each slide. */
+  max-width: 640px;
   margin-inline: auto;
-  /* A scroll port clips at its own edge. In the dark theme the card carries a
-     34px-blur ambient shadow, so a card flush against the port lost that shadow
-     in a straight cut — the "sharp line" seen on the left edge. The port now
-     keeps 40px of inner room on both sides and 14px above, which is more than
-     the shadow's reach, so it always fades out completely inside the port. */
-  padding: 14px 40px 0;
+  /* No padding on the port itself: a scroll port paints its padding box, so any
+     padding here lets the neighbouring slide bleed into view (a slice of the
+     next card showing at the edge of the current one). Every slide is exactly
+     one port wide and carries its own 40px gutters, which is where the card's
+     ambient shadow lives — it fades out before the port's clip line, so no hard
+     edge, and nothing of a neighbour is ever visible. */
+  padding: 0;
+}
+[data-sakina-desktop-runtime="true"] .home-prayer-carousel > * {
+  flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
+  padding: 14px 40px 0 !important;
   box-sizing: border-box;
 }
 [data-sakina-desktop-runtime="true"] .home-prayer-times-section {
