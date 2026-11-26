@@ -191,3 +191,13 @@ html[data-theme="dark"] .player-bottom-sheet {
   backdrop-filter: blur(30px);
 }
 
+/* ── Video / photo backdrop: the physical rim owns the edge ────────────────
+   The old recipe stacked a fake 4-side inner glow (a uniform 1.5px highlight on
+   every edge). That is not a light source: it makes glass look pasted. The
+   canvas rim (spec: 0.60 top-left → 0.34 bottom-right, 1px screen stroke) is
+   now the only owner; the ambient drop shadow stays. */
+.liquid-glass-button[data-qf-rim],
+.liquid-glass-button-active[data-qf-rim],
+.liquid-glass-sheet[data-qf-rim] {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22) !important;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import {
   signInWithGoogle,
 } from "@/services/auth-service";
@@ -295,7 +295,7 @@ function LegalDocument({ view, onBack }: { view: LegalView; onBack: () => void }
           <span className="pt-0.5 font-display text-[17px] font-black text-[var(--sk-label)]">سَكِينَة</span>
         </div>
         <button type="button" onClick={onBack} aria-label="رجوع" className="cut-crystal-capsule sk-rim grid h-10 w-10 place-items-center text-[var(--sk-label)] shadow-md transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b88a4f]/45 dark:focus-visible:ring-[var(--sk-accent)]/45">
-          <ArrowRight size={20} strokeWidth={1.8} className="mr-0.5" />
+          <ChevronRight size={20} strokeWidth={2} />
         </button>
       </header>
 

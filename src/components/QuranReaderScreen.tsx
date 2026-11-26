@@ -244,6 +244,15 @@ export default function QuranReaderScreen({
 
   const activeTheme = THEMES[themeId];
 
+  /* The dark mushaf page uses the app's dark capsule system (physical rim)
+     even when the app itself is in the light theme. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (themeId === "twilight") root.setAttribute("data-sk-rim-force", "1");
+    else root.removeAttribute("data-sk-rim-force");
+    return () => { root.removeAttribute("data-sk-rim-force"); };
+  }, [themeId]);
+
   const currentSurahId = useMemo(() => {
     if (pageData && pageData.lines) {
       for (const line of pageData.lines) {
@@ -915,6 +924,7 @@ export default function QuranReaderScreen({
       transition={{ duration: 0.4 }}
       className={`fixed inset-0 w-full h-[100dvh] overflow-hidden flex flex-col justify-center px-4 sm:px-8 font-sans transition-colors duration-500 ${activeTheme.bg} ${activeTheme.text}`}
       data-sakina-immersive-screen="quran-reader"
+      data-mushaf-tone={themeId === "twilight" ? "dark" : "light"}
       dir="rtl"
       onClick={() => {
         if (suppressClickRef.current) {
@@ -1056,7 +1066,7 @@ export default function QuranReaderScreen({
             initial={{ opacity: 0, scale: 0.9, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 10 }}
-            className="!fixed z-[60] cut-crystal-capsule flex items-center gap-1 px-2 py-1 !text-[#2b1a10] shadow-2xl"
+            className="!fixed z-[60] cut-crystal-capsule flex items-center gap-1 px-2 py-1 text-[var(--mushaf-chrome-fg)] shadow-2xl sk-rim"
             style={{
               bottom: 'calc(4.75rem + env(safe-area-inset-bottom, 0px))',
               left: '0.75rem',
@@ -1078,7 +1088,7 @@ export default function QuranReaderScreen({
             <div className="h-4 w-px border-l border-[#e6dccf]"></div>
             <button
               onClick={handleShowTafsirForSelected}
-              className="h-8 w-8 p-0 rounded-full flex items-center justify-center text-[#2b1a10] transition-colors hover:text-[#b88a4f] active:scale-95"
+              className="h-8 w-8 p-0 rounded-full flex items-center justify-center text-[var(--mushaf-chrome-fg)] transition-colors hover:text-[#b88a4f] active:scale-95"
               title="تفسير"
             >
               <BookOpen size={16} />
@@ -1086,7 +1096,7 @@ export default function QuranReaderScreen({
             <div className="h-4 w-px border-l border-[#e6dccf]"></div>
             <button
               onClick={handleShowReflectionCard}
-              className="h-8 w-8 p-0 rounded-full flex items-center justify-center text-[#2b1a10] transition-colors hover:text-[#b88a4f] active:scale-95"
+              className="h-8 w-8 p-0 rounded-full flex items-center justify-center text-[var(--mushaf-chrome-fg)] transition-colors hover:text-[#b88a4f] active:scale-95"
               title="بطاقة تدبر"
             >
               <ImageIcon size={16} />
@@ -1094,7 +1104,7 @@ export default function QuranReaderScreen({
             <div className="h-4 w-px border-l border-[#e6dccf]"></div>
             <button
               onClick={() => handleCopyVerse(selectedVerseForAction.text_uthmani)}
-              className="h-8 w-8 p-0 rounded-full flex items-center justify-center text-[#2b1a10] transition-colors hover:text-[#b88a4f] active:scale-95"
+              className="h-8 w-8 p-0 rounded-full flex items-center justify-center text-[var(--mushaf-chrome-fg)] transition-colors hover:text-[#b88a4f] active:scale-95"
               title="نسخ"
             >
               <Copy size={16} />
@@ -1102,7 +1112,7 @@ export default function QuranReaderScreen({
             <div className="h-4 w-px border-l border-[#e6dccf]"></div>
             <button
               onClick={() => toggleVerseBookmark(selectedVerseForAction)}
-              className={`h-8 w-8 p-0 rounded-full flex items-center justify-center transition-colors hover:text-[#b88a4f] active:scale-95 ${bookmarkedVerses.includes(selectedVerseForAction.verse_key) ? "text-[#b88a4f]" : "text-[#2b1a10]"}`}
+              className={`h-8 w-8 p-0 rounded-full flex items-center justify-center transition-colors hover:text-[#b88a4f] active:scale-95 ${bookmarkedVerses.includes(selectedVerseForAction.verse_key) ? "text-[#b88a4f]" : "text-[var(--mushaf-chrome-fg)]"}`}
               title="حفظ العلامة المرجعية"
             >
               <Bookmark size={16} fill={bookmarkedVerses.includes(selectedVerseForAction.verse_key) ? "currentColor" : "none"} />
@@ -1119,14 +1129,14 @@ export default function QuranReaderScreen({
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="!fixed bottom-8 left-1/2 -translate-x-1/2 z-[70] cut-crystal-capsule px-4 py-2 flex items-center gap-4 !text-[#2b1a10] shadow-lg"
+            className="!fixed bottom-8 left-1/2 -translate-x-1/2 z-[70] cut-crystal-capsule px-4 py-2 flex items-center gap-4 text-[var(--mushaf-chrome-fg)] shadow-lg sk-rim"
             onClick={(e) => e.stopPropagation()}
             dir="ltr"
           >
             {/* Reciter Button */}
             <button
               onClick={() => setShowReciterModal(true)}
-              className="flex items-center gap-1.5 text-[#2b1a10] transition-colors hover:text-[#b88a4f]"
+              className="flex items-center gap-1.5 text-[var(--mushaf-chrome-fg)] transition-colors hover:text-[#b88a4f]"
               title="القارئ"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
@@ -1174,7 +1184,7 @@ export default function QuranReaderScreen({
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="!fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] w-72 cut-crystal-panel rounded-[28px] p-5 text-[#2b1a10] font-sans"
+            className="!fixed bottom-24 left-1/2 -translate-x-1/2 z-[80] w-72 cut-crystal-panel rounded-[28px] p-5 text-[var(--mushaf-chrome-fg)] font-sans"
             onClick={(e) => e.stopPropagation()}
             dir="rtl"
           >
@@ -1258,7 +1268,7 @@ export default function QuranReaderScreen({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
               onClick={(e) => { e.stopPropagation(); onClose(); }}
-              className="capsule-row-item !absolute top-[var(--capsule-rail-top)] right-[var(--capsule-rail-side)] z-50 w-9 h-9 cut-crystal-capsule sk-rim flex items-center justify-center text-[#2b1a10] shadow-md transition-all duration-200 hover:opacity-80 active:scale-95"
+              className="capsule-row-item !absolute top-[var(--capsule-rail-top)] right-[var(--capsule-rail-side)] z-50 w-9 h-9 cut-crystal-capsule sk-rim flex items-center justify-center text-[var(--mushaf-chrome-fg)] shadow-md transition-all duration-200 hover:opacity-80 active:scale-95"
               aria-label="الخروج من المصحف"
             >
               <ChevronRight size={17} />
@@ -1271,7 +1281,7 @@ export default function QuranReaderScreen({
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.3, ease: "easeOut", delay: 0.05 }}
               onClick={(e) => { e.stopPropagation(); togglePageBookmark(); }}
-              className={`capsule-row-item capsule-row-item--left !absolute top-[var(--capsule-rail-top)] left-[var(--capsule-rail-side)] z-50 w-9 h-9 cut-crystal-capsule sk-rim flex items-center justify-center shadow-md transition-all duration-200 active:scale-95 ${isBookmarked ? "text-[#b88a4f]" : "text-[#2b1a10]"} hover:opacity-80`}
+              className={`capsule-row-item capsule-row-item--left !absolute top-[var(--capsule-rail-top)] left-[var(--capsule-rail-side)] z-50 w-9 h-9 cut-crystal-capsule sk-rim flex items-center justify-center shadow-md transition-all duration-200 active:scale-95 ${isBookmarked ? "text-[#b88a4f]" : "text-[var(--mushaf-chrome-fg)]"} hover:opacity-80`}
               title="حفظ الصفحة الحالية"
             >
               <Bookmark size={18} fill={isBookmarked ? "currentColor" : "none"} />
@@ -1284,13 +1294,13 @@ export default function QuranReaderScreen({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 40 }}
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-              className="!absolute bottom-8 left-1/2 -translate-x-1/2 z-50 cut-crystal-capsule flex items-center gap-1 px-2 py-1.5 shadow-lg !text-[#2b1a10]"
+              className="!absolute bottom-8 left-1/2 -translate-x-1/2 z-50 cut-crystal-capsule flex items-center gap-1 px-2 py-1.5 shadow-lg text-[var(--mushaf-chrome-fg)] sk-rim"
               onClick={(e) => e.stopPropagation()}
               dir="ltr"
             >
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-[#2b1a10] transition-all duration-200 hover:text-[#b88a4f] active:scale-95"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--mushaf-chrome-fg)] transition-all duration-200 hover:text-[#b88a4f] active:scale-95"
                 title="السمات والألوان"
               >
                 <Palette size={16} />
@@ -1305,7 +1315,7 @@ export default function QuranReaderScreen({
 
               <button
                 onClick={() => setShowReciterModal(true)}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-[#2b1a10] transition-all duration-200 hover:text-[#b88a4f] active:scale-95"
+                className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--mushaf-chrome-fg)] transition-all duration-200 hover:text-[#b88a4f] active:scale-95"
                 title="القارئ"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
@@ -1331,7 +1341,7 @@ export default function QuranReaderScreen({
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="w-full max-w-sm cut-crystal-panel rounded-[28px] overflow-hidden shadow-2xl flex flex-col max-h-[70vh] text-[#2b1a10]"
+              className="w-full max-w-sm cut-crystal-panel rounded-[28px] overflow-hidden shadow-2xl flex flex-col max-h-[70vh] text-[var(--mushaf-chrome-fg)]"
               onClick={(e) => e.stopPropagation()}
             >
               <div className={`p-5 border-b text-center font-sans font-bold text-lg ${activeTheme.border}`}>
@@ -1365,7 +1375,7 @@ export default function QuranReaderScreen({
                         disabled={isDownloading}
                         aria-label={`${isDownloaded ? "حذف" : "تنزيل"} تلاوة ${reciter.name} لسورة ${surahNames[surahId] || surahId}`}
                         title={`${isDownloaded ? "حذف" : "تنزيل"} صوت السورة الحالية`}
-                        className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#2b1a10] transition-colors hover:bg-[#b88a4f]/15 disabled:opacity-50"
+                        className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--mushaf-chrome-fg)] transition-colors hover:bg-[#b88a4f]/15 disabled:opacity-50"
                       >
                         {isDownloading ? <SakeenahLineSpinner size={16} color={activeTheme.accentHex} label="جاري التنزيل" /> : isDownloaded ? <Check size={16} className={activeTheme.accent} /> : <Download size={16} />}
                       </button>
@@ -1385,7 +1395,7 @@ export default function QuranReaderScreen({
             initial={{ opacity: 0, y: 20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="!fixed bottom-[5.25rem] left-1/2 -translate-x-1/2 z-[80] cut-crystal-capsule px-2 py-1.5 text-[#2b1a10] font-sans"
+            className="!fixed bottom-[5.25rem] left-1/2 -translate-x-1/2 z-[80] cut-crystal-capsule px-2 py-1.5 text-[var(--mushaf-chrome-fg)] font-sans sk-rim"
             onClick={(e) => e.stopPropagation()}
             dir="rtl"
           >
@@ -1409,7 +1419,7 @@ export default function QuranReaderScreen({
               <button
                 onClick={() => setShowSettings(false)}
                 aria-label="إغلاق المظهر"
-                className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-[#2b1a10]/60 transition-all duration-200 hover:text-[#2b1a10] active:scale-90"
+                className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-[var(--mushaf-chrome-fg)]/60 transition-all duration-200 hover:text-[var(--mushaf-chrome-fg)] active:scale-90"
               >
                 <X size={14} />
               </button>
@@ -1427,7 +1437,7 @@ export default function QuranReaderScreen({
             exit={{ opacity: 0, y: 100 }}
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none"
           >
-            <div className="w-full max-w-lg h-[min(68vh,560px)] sm:h-auto sm:max-h-[80vh] cut-crystal-panel rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col pointer-events-auto text-[#2b1a10] font-sans">
+            <div className="w-full max-w-lg h-[min(68vh,560px)] sm:h-auto sm:max-h-[80vh] cut-crystal-panel rounded-t-[28px] sm:rounded-[28px] shadow-2xl flex flex-col pointer-events-auto text-[var(--mushaf-chrome-fg)] font-sans">
               <div className={`flex justify-between items-center gap-3 px-4 py-3 border-b ${activeTheme.border}`}>
                 <div className="min-w-0 text-right" dir="rtl">
                   <h3 className={`font-bold flex items-center gap-2 ${activeTheme.accent}`}>

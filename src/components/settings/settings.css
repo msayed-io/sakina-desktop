@@ -964,3 +964,18 @@
   text-underline-offset: 4px;
   cursor: pointer;
 }
+
+/* ── Desktop: the settings sheets are centred cards ────────────────────────
+   Same sheet, same slide-up spring, same radius and material — only the
+   geometry changes: a centred column with side margins instead of a
+   full-bleed strip, matching the share card used by the adhkar screen. */
+[data-sakina-desktop-runtime="true"] .st-sheet {
+  left: 50%;
+  right: auto;
+  width: min(calc(100% - 64px), 620px);
+  border-radius: 32px;
+  transform: translate(-50%, 104%);
+}
+[data-sakina-desktop-runtime="true"] .st-ov.st-open .st-sheet {
+  transform: translate(-50%, 0);
+}

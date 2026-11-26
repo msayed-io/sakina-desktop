@@ -1510,7 +1510,7 @@ function AuthenticatedApp() {
               )}
             </AnimatePresence>
           </section>
-          {activeTab === "main" && !showAzkarCounter && isScrolled && <ProgressiveBlur />}
+          {activeTab === "main" && !showAzkarCounter && isScrolled && currentUser && <ProgressiveBlur />}
           {/* ── Fixed Floating Glassmorphic Header ── */}
           <AnimatePresence>
             {!IS_DESKTOP_RUNTIME && isScrolled && (
@@ -1557,7 +1557,7 @@ function AuthenticatedApp() {
         {/* TAB: QURAN */}
         {(visitedTabs.has("quran") || activeTab === "quran") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل القرآن..." />}>
-            {activeTab === "quran" && !showAzkarCounter && <ProgressiveBlur />}
+            {activeTab === "quran" && !showAzkarCounter && currentUser && <ProgressiveBlur />}
             <div className={`relative h-full min-h-screen w-full ${activeTab === "quran" ? "block" : "hidden"}${activeTab === "quran" && showAzkarCounter ? " invisible" : ""}`}>
               <QuranTabScreen
                 isActive={activeTab === "quran" && !showAzkarCounter}
@@ -1571,7 +1571,7 @@ function AuthenticatedApp() {
         {/* TAB: HADITH BOOKS */}
         {(visitedTabs.has("hadith") || activeTab === "hadith") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل كتب الحديث..." />}>
-            {activeTab === "hadith" && !showAzkarCounter && !showSakinaLibrary && <ProgressiveBlur />}
+            {activeTab === "hadith" && !showAzkarCounter && !showSakinaLibrary && currentUser && <ProgressiveBlur />}
             <div className={`relative min-h-screen w-full overflow-x-hidden ${activeTab === "hadith" ? "block" : "hidden"}${activeTab === "hadith" && showAzkarCounter ? " invisible" : ""}`}>
               <HadithBooksScreen
                 isActive={activeTab === "hadith" && !showAzkarCounter}
@@ -1624,7 +1624,7 @@ function AuthenticatedApp() {
         {/* TAB: SETTINGS */}
         {(visitedTabs.has("settings") || activeTab === "settings") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل الإعدادات..." />}>
-            {activeTab === "settings" && !showAzkarCounter && <ProgressiveBlur />}
+            {activeTab === "settings" && !showAzkarCounter && currentUser && <ProgressiveBlur />}
             <div className={`${activeTab === "settings" ? "block" : "hidden"}${activeTab === "settings" && showAzkarCounter ? " invisible" : ""}`}>
           <SettingsScreen
             cityName={cityName}

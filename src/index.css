@@ -570,19 +570,73 @@ html.sk-lowpower .liquid-glass-button {
    a 390px strip — artwork/titles on the start edge, transport under them, dock
    pinned to the bottom of the panel. */
 [data-sakina-desktop-runtime="true"] .sakina-player-shell main.player-desktop-column {
-  max-width: 680px;
+  /* Title, transport and progress sit low on the desktop surface; the dock
+     stays directly beneath them, exactly as the mobile column stacks them. */
+  max-width: 760px;
   width: 100%;
   margin-inline: auto;
-  justify-content: center;
-  gap: 4px;
+  justify-content: flex-end;
+  padding-bottom: 4px;
 }
 [data-sakina-desktop-runtime="true"] .sakina-player-shell main.player-desktop-column > div {
   max-width: 100%;
 }
+
+
+/* ═══ Mushaf reader chrome ══════════════════════════════════════════════════
+   The reader's capsules float over the *page*, not over the app. They must
+   therefore borrow the app's exact capsule system for the page's own tone:
+   the three light pages (القرطاس/السجل/الزيتون) use the light recipe verbatim,
+   the dark page (الغسق) uses the dark recipe + the physical rim.
+   Nothing here touches the ayah text, its font, its size or its colours. */
+[data-mushaf-tone] { --mushaf-chrome-fg: #2b1a10; }
+[data-mushaf-tone="dark"] { --mushaf-chrome-fg: #f4ece1; }
+
+[data-mushaf-tone="light"] .cut-crystal-capsule {
+  background: linear-gradient(180deg, rgba(253, 252, 251, 0.88) 0%, rgba(244, 240, 234, 0.80) 100%);
+  -webkit-backdrop-filter: blur(30px) saturate(220%) contrast(99%) brightness(103%);
+  backdrop-filter: blur(30px) saturate(220%) contrast(99%) brightness(103%);
+  border: 1px solid rgba(43, 26, 16, 0.10);
+  box-shadow: 0 16px 36px -10px rgba(43, 26, 16, 0.18),
+              0 4px 10px -2px rgba(43, 26, 16, 0.06),
+              inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+              inset 0 -1px 0 0 rgba(43, 26, 16, 0.05);
+  color: var(--mushaf-chrome-fg);
+}
+[data-mushaf-tone="light"] .cut-crystal-panel {
+  background: var(--sk-bg3);
+  border: 1px solid rgba(43, 26, 16, 0.08);
+  box-shadow: 0 24px 60px -22px rgba(43, 26, 16, 0.30);
+  color: var(--mushaf-chrome-fg);
+}
+
+[data-mushaf-tone="dark"] .cut-crystal-capsule {
+  background: rgba(44, 44, 46, 0.64);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid transparent;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.50);
+  color: var(--mushaf-chrome-fg);
+}
+[data-mushaf-tone="dark"] .cut-crystal-panel {
+  background: rgba(35, 33, 31, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.70);
+  color: var(--mushaf-chrome-fg);
+}
+/* Inside the reader the rim owns the edge: no second light-recipe highlight. */
+[data-mushaf-tone] .cut-crystal-capsule.sk-rim:hover,
+[data-mushaf-tone] .cut-crystal-capsule.sk-rim:focus-visible,
+[data-mushaf-tone] .cut-crystal-capsule.sk-rim:active {
+  border-color: transparent;
+}
 [data-sakina-desktop-runtime="true"] .sakina-player-shell > div > :last-child {
-  max-width: 680px;
+  max-width: 760px;
   width: 100%;
   margin-inline: auto;
+  padding-bottom: 18px;
 }
 
 .hero-image {

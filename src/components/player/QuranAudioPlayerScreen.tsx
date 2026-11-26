@@ -252,6 +252,15 @@ export function QuranAudioPlayerScreen({
   const isVideoTheme = bgVideoIndex !== null && bgVideoIndex >= 0 && bgVideoIndex < BG_VIDEOS.length;
   const currentBgVideoSrc = isVideoTheme ? BG_VIDEOS[bgVideoIndex!].src : null;
 
+  /* A photo/video backdrop is a dark material: the physical rim must run for
+     its capsules even when the app theme is light. */
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isVideoTheme) root.setAttribute("data-sk-rim-force", "1");
+    else root.removeAttribute("data-sk-rim-force");
+    return () => { root.removeAttribute("data-sk-rim-force"); };
+  }, [isVideoTheme]);
+
   // Time Formatting Helpers
   const formatTime = (seconds: number) => {
     if (isNaN(seconds) || seconds <= 0) return "00:00";
@@ -508,7 +517,7 @@ export function QuranAudioPlayerScreen({
                           ? isVideoTheme
                             ? 'bg-white text-black font-bold shadow-sm'
                             : 'bg-gradient-to-r from-[var(--sk-accent-bright)] to-[var(--sk-accent)] text-[var(--sk-on-espresso)] font-bold shadow-sm' 
-                          : isVideoTheme ? 'liquid-glass-button text-white/80' : 'bg-[#2b1a10]/05 dark:bg-[var(--sk-shade)]/05 text-[var(--sk-label2)] hover:text-[var(--sk-on-accent)] hover:bg-[#b88a4f]/10 dark:hover:bg-[var(--sk-accent)]/10 border border-[#2b1a10]/05 dark:border-[var(--sk-label)]/05'
+                          : isVideoTheme ? 'liquid-glass-button sk-rim text-white/80' : 'bg-[#2b1a10]/05 dark:bg-[var(--sk-shade)]/05 text-[var(--sk-label2)] hover:text-[var(--sk-on-accent)] hover:bg-[#b88a4f]/10 dark:hover:bg-[var(--sk-accent)]/10 border border-[#2b1a10]/05 dark:border-[var(--sk-label)]/05'
                       }`}
                       aria-label="Repeat mode"
                     >
@@ -522,7 +531,7 @@ export function QuranAudioPlayerScreen({
                           ? isVideoTheme
                             ? 'bg-white text-black font-bold shadow-sm'
                             : 'bg-gradient-to-r from-[var(--sk-accent-bright)] to-[var(--sk-accent)] text-[var(--sk-on-espresso)] font-bold shadow-sm' 
-                          : isVideoTheme ? 'liquid-glass-button text-white/80' : 'bg-[#2b1a10]/05 dark:bg-[var(--sk-shade)]/05 text-[var(--sk-label2)] hover:text-[var(--sk-on-accent)] hover:bg-[#b88a4f]/10 dark:hover:bg-[var(--sk-accent)]/10 border border-[#2b1a10]/05 dark:border-[var(--sk-label)]/05'
+                          : isVideoTheme ? 'liquid-glass-button sk-rim text-white/80' : 'bg-[#2b1a10]/05 dark:bg-[var(--sk-shade)]/05 text-[var(--sk-label2)] hover:text-[var(--sk-on-accent)] hover:bg-[#b88a4f]/10 dark:hover:bg-[var(--sk-accent)]/10 border border-[#2b1a10]/05 dark:border-[var(--sk-label)]/05'
                       }`}
                       aria-label="Shuffle"
                     >
@@ -639,7 +648,7 @@ export function QuranAudioPlayerScreen({
           <button
             onClick={toggleFavorite}
             className={`w-9 h-9 flex items-center justify-center rounded-full transition-all shrink-0 cursor-pointer active:scale-95 ${
-              isVideoTheme ? 'liquid-glass-button text-white' : 'cut-crystal-capsule shadow-sm backdrop-blur-md'
+              isVideoTheme ? 'liquid-glass-button sk-rim text-white' : 'cut-crystal-capsule shadow-sm backdrop-blur-md'
             }`}
             aria-label="Favorite surah"
           >
@@ -707,7 +716,7 @@ export function QuranAudioPlayerScreen({
             }}
             className={`transition-all active:scale-90 cursor-pointer flex items-center justify-center ${
               isVideoTheme 
-                ? 'w-10 h-10 rounded-full liquid-glass-button text-white hover:text-white' 
+                ? 'w-10 h-10 rounded-full liquid-glass-button sk-rim text-white hover:text-white' 
                 : 'p-2 text-[var(--sk-label)] hover:text-[var(--sk-accent)]'
             }`}
             aria-label="Previous or Rewind"
@@ -743,7 +752,7 @@ export function QuranAudioPlayerScreen({
             }}
             className={`transition-all active:scale-90 cursor-pointer flex items-center justify-center ${
               isVideoTheme 
-                ? 'w-10 h-10 rounded-full liquid-glass-button text-white hover:text-white' 
+                ? 'w-10 h-10 rounded-full liquid-glass-button sk-rim text-white hover:text-white' 
                 : 'p-2 text-[var(--sk-label)] hover:text-[var(--sk-accent)]'
             }`}
             aria-label="Next or Fast forward"
@@ -811,8 +820,8 @@ export function QuranAudioPlayerScreen({
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             isVideoTheme
               ? activeSheet === 'queue'
-                ? 'liquid-glass-button-active text-white'
-                : 'liquid-glass-button text-white/80 hover:text-white active:scale-95'
+                ? 'liquid-glass-button-active sk-rim text-white'
+                : 'liquid-glass-button sk-rim text-white/80 hover:text-white active:scale-95'
               : activeSheet === 'queue'
                 ? 'bg-[#b88a4f]/15 dark:bg-[var(--sk-accent)]/15 text-[var(--sk-accent)]'
                 : 'text-[var(--sk-label2)] hover:text-[var(--sk-label)] active:scale-95'
@@ -828,8 +837,8 @@ export function QuranAudioPlayerScreen({
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             isVideoTheme
               ? activeSheet === 'cast'
-                ? 'liquid-glass-button-active text-white'
-                : 'liquid-glass-button text-white/80 hover:text-white active:scale-95'
+                ? 'liquid-glass-button-active sk-rim text-white'
+                : 'liquid-glass-button sk-rim text-white/80 hover:text-white active:scale-95'
               : activeSheet === 'cast'
                 ? 'bg-[#b88a4f]/15 dark:bg-[var(--sk-accent)]/15 text-[var(--sk-accent)]'
                 : 'text-[var(--sk-label2)] hover:text-[var(--sk-label)] active:scale-95'
@@ -846,7 +855,7 @@ export function QuranAudioPlayerScreen({
           }}
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             isVideoTheme
-              ? 'liquid-glass-button text-white active:scale-95'
+              ? 'liquid-glass-button sk-rim text-white active:scale-95'
               : 'text-[var(--sk-label)] hover:text-[var(--sk-accent)] active:scale-95'
           }`}
           aria-label="Open Quran text reader"
@@ -862,8 +871,8 @@ export function QuranAudioPlayerScreen({
           className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
             isVideoTheme
               ? activeSheet === 'volume'
-                ? 'liquid-glass-button-active text-white'
-                : 'liquid-glass-button text-white/80 hover:text-white active:scale-95'
+                ? 'liquid-glass-button-active sk-rim text-white'
+                : 'liquid-glass-button sk-rim text-white/80 hover:text-white active:scale-95'
               : activeSheet === 'volume'
                 ? 'bg-[#b88a4f]/15 dark:bg-[var(--sk-accent)]/15 text-[var(--sk-accent)]'
                 : 'text-[var(--sk-label2)] hover:text-[var(--sk-label)] active:scale-95'
@@ -943,7 +952,7 @@ export function QuranAudioPlayerScreen({
                             ? 'bg-white text-black shadow-md scale-[1.02]'
                             : 'bg-gradient-to-r from-[var(--sk-accent-bright)] to-[var(--sk-accent)] text-[var(--sk-on-espresso)] shadow-md scale-[1.02]' 
                           : isVideoTheme
-                            ? 'liquid-glass-button text-white hover:bg-white/20'
+                            ? 'liquid-glass-button sk-rim text-white hover:bg-white/20'
                             : 'bg-white/5 border border-white/10 text-white hover:bg-white/10'
                       }`}
                     >
@@ -1020,7 +1029,7 @@ export function QuranAudioPlayerScreen({
                             ? 'bg-white text-black shadow-md'
                             : 'bg-gradient-to-r from-[var(--sk-accent-bright)] to-[var(--sk-accent)] text-[var(--sk-on-espresso)] shadow-md' 
                           : isVideoTheme
-                            ? 'liquid-glass-button text-white hover:bg-white/20'
+                            ? 'liquid-glass-button sk-rim text-white hover:bg-white/20'
                             : 'bg-white/5 border border-white/10 text-white hover:bg-white/10'
                       }`}
                     >
