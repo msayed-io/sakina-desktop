@@ -664,39 +664,6 @@ html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
   object-position: center center;
 }
 
-/* The prayer artwork is portrait (1143x2048). Covering a wide desktop window
-   with it zoomed it roughly 3x and threw most of the picture away, and every
-   window resize re-framed it. On desktop the artwork is shown whole — contain,
-   never cropped and never stretched — over a blurred, dimmed copy of itself
-   that fills the rest of the field, so the hero keeps a full bleed without the
-   picture being blown up by the window width. */
-.hero-image-ambient {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(40px) saturate(1.15) brightness(0.7);
-  transform: scale(1.16);
-  transform-origin: center center;
-  pointer-events: none;
-}
-[data-sakina-desktop-runtime="true"] .hero-image {
-  /* Natural ratio: the height fills the hero and the width follows the artwork,
-     so nothing is cropped, stretched or blown up by the window width. */
-  left: 50%;
-  right: auto;
-  width: auto;
-  height: 100%;
-  object-fit: contain;
-  object-position: center 45%;
-  transform: translateX(-50%) translateZ(0);
-  /* Feather the two vertical edges into the blurred field so the artwork never
-     ends in a straight line. */
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 16%, #000 84%, transparent 100%);
-}
-
 .hero-bottom-fade {
   position: absolute;
   inset-inline: 0;

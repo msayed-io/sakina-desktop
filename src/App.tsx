@@ -1171,12 +1171,6 @@ function AuthenticatedApp() {
           <section className="relative isolate min-h-[72vh] overflow-hidden">
             <img
               src={state.background}
-              alt=""
-              aria-hidden="true"
-              className="hero-image-ambient z-0"
-            />
-            <img
-              src={state.background}
               alt={`خلفية ${state.current.name}`}
               className="hero-image absolute inset-0 h-full w-full object-cover pointer-events-none z-0 will-change-transform [transform:translateZ(0)]"
             />
