@@ -1246,7 +1246,7 @@ function AuthenticatedApp() {
               {/* ===== SLIDER ===== */}
               <div
                 ref={containerRef}
-                className="mt-14 overflow-x-auto snap-x snap-mandatory flex hide-scrollbar pb-8 -mb-8 items-center"
+                className="home-prayer-carousel mt-14 overflow-x-auto snap-x snap-mandatory flex hide-scrollbar pb-8 -mb-8 items-center"
                 dir="rtl"
                 onScroll={(e) => {
                   const container = e.currentTarget;
@@ -1364,7 +1364,7 @@ function AuthenticatedApp() {
             </div>
           </section>
 
-          <section className="mx-auto w-full max-w-[960px] px-6 pb-24 pt-5">
+          <section className="home-prayer-times-section mx-auto w-full max-w-[960px] px-6 pb-24 pt-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-[26px] font-display font-bold text-[var(--sk-label)]">
                 مواقيت اليوم

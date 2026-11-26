@@ -979,3 +979,25 @@
 [data-sakina-desktop-runtime="true"] .st-ov.st-open .st-sheet {
   transform: translate(-50%, 0);
 }
+
+/* Desktop settings: pair related groups in a calm two-column grid. The
+   account identity and footer remain full-width; phone layouts are untouched. */
+[data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 8px 20px;
+  padding: 76px 24px calc(var(--sk-nav-h, 92px) + 28px + env(safe-area-inset-bottom, 0px));
+}
+[data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g {
+  min-width: 0;
+}
+[data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g:first-child,
+[data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g:last-child {
+  grid-column: 1 / -1;
+}
+[data-sakina-desktop-runtime="true"] .st-page-first .st-h3 {
+  margin-top: 12px;
+  margin-bottom: 8px;
+}

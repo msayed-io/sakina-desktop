@@ -564,9 +564,9 @@ export default function QuranRecitersScreen({
             لا يوجد نتائج متطابقة للبحث
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="quran-reciter-grid">
             {isLoading && (
-              <div className="flex items-center justify-center gap-2 py-2.5 bg-[#b88a4f]/5 dark:bg-[var(--sk-accent)]/5 border border-[#b88a4f]/10 dark:border-[var(--sk-accent)]/10 rounded-2xl text-[12px] text-[var(--sk-accent)] font-bold mb-3 animate-pulse">
+              <div className="quran-reciter-refresh flex items-center justify-center gap-2 py-2.5 bg-[#b88a4f]/5 dark:bg-[var(--sk-accent)]/5 border border-[#b88a4f]/10 dark:border-[var(--sk-accent)]/10 rounded-2xl text-[12px] text-[var(--sk-accent)] font-bold animate-pulse">
                 <SakeenahLineSpinner size={14} color="var(--sk-accent)" label="جارٍ تحديث قائمة القراء" />
                 <span>جاري تحديث قائمة القراء كاملة...</span>
               </div>
@@ -601,7 +601,7 @@ export default function QuranRecitersScreen({
                 <button
                   key={reciter.id}
                   onClick={() => onSelectReciter(reciter, displayMoshaf)}
-                  className="w-full cut-crystal-panel transition-all rounded-[28px] p-4.5 flex items-center justify-between group active:scale-[0.98] duration-200 shadow-md"
+                  className="quran-reciter-card w-full cut-crystal-panel transition-all rounded-[28px] p-4.5 flex items-center justify-between group active:scale-[0.98] duration-200 shadow-md"
                 >
                   <div className="flex items-center gap-4">
                     {/* Premium avatar with brand gold/amber gradient */}
@@ -647,7 +647,7 @@ export default function QuranRecitersScreen({
             })}
 
             {filteredReciters.length > visibleCount && (
-              <div className="pt-3 pb-6 flex justify-center">
+              <div className="quran-reciter-more pt-3 pb-6 flex justify-center">
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + 45)}

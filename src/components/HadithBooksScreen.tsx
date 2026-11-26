@@ -1476,9 +1476,9 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
 
             {/* Hadiths Cards List */}
             {!loadingHadiths && !hadithsError && (
-              <div className="space-y-4">
+              <div className="hadith-reader-cards space-y-4">
                 {hadiths.length === 0 ? (
-                  <div className="py-16 cut-crystal-satin text-center space-y-2 rounded-[26px]">
+                  <div className="hadith-reader-empty py-16 cut-crystal-satin text-center space-y-2 rounded-[26px]">
                     <p className="text-sm font-bold text-[var(--sk-label2)]">لم يتم العثور على أحاديث تطابق بحثك.</p>
                     <button
                       onClick={() => {
@@ -1503,7 +1503,7 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.15, delay: idx * 0.02 }}
-                        className="cut-crystal-satin rounded-[26px] p-5 md:p-6 space-y-4"
+                        className="hadith-reader-card cut-crystal-satin rounded-[26px] p-5 md:p-6 space-y-4"
                       >
                         {/* Hadith Header */}
                         <div className="flex items-start justify-between gap-3 border-b border-[#2b1a10]/10 dark:border-[var(--sk-label)]/10 pb-3">
@@ -1613,7 +1613,7 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
 
                 {/* Reader Pagination Controls */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between gap-3 pt-6 pb-4">
+                  <div className="hadith-reader-pagination flex items-center justify-between gap-3 pt-6 pb-4">
                     <button
                       onClick={() => handlePageChange(page - 1)}
                       disabled={page <= 1}

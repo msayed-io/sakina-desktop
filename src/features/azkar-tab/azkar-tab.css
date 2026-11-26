@@ -662,3 +662,54 @@ html[data-theme="light"] .azk .qf-specular-rim {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Desktop-only composition at the actual Tauri window size: the four daily
+   adhkar cards stay with Asma' on the right, Muslim Journal sits beside them,
+   and Hisn remains a full-width, searchable section beneath. */
+[data-sakina-desktop-runtime="true"] .azk .page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-areas:
+    "asma journal"
+    "daily journal"
+    "hisn hisn";
+  align-items: start;
+  column-gap: 20px;
+  row-gap: 18px;
+  max-width: 960px;
+  padding-inline: 24px;
+}
+[data-sakina-desktop-runtime="true"] .azk .hero {
+  grid-area: asma;
+}
+[data-sakina-desktop-runtime="true"] .azk .grid {
+  grid-area: daily;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 0;
+}
+[data-sakina-desktop-runtime="true"] .azk .cat {
+  min-height: 124px;
+}
+[data-sakina-desktop-runtime="true"] .azk .sec[aria-labelledby="azk-dh"] {
+  grid-area: journal;
+  margin-top: 0;
+}
+[data-sakina-desktop-runtime="true"] .azk .sec[aria-labelledby="azk-hh"] {
+  grid-area: hisn;
+  margin-top: 0;
+}
+[data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .satin .fade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+}
+[data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .row {
+  min-height: 58px;
+  border-radius: 16px;
+  background: var(--sk-bg2);
+}
+[data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .row + .row::before {
+  display: none;
+}

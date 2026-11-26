@@ -1669,3 +1669,51 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
   /* --bg يبقى var(--sk-bg) كما في كل شاشات التطبيق بالحرف — لا تجاوز:
      تجاوزه إلى transparent يقتل التدرج في طبقة sk-lowpower لأنه هو بديلها. */
 }
+
+/* Desktop reading comfort at Sakina's 960px window width. These rules are
+   runtime-scoped: real phone layouts and the existing carousel stay intact. */
+[data-sakina-desktop-runtime="true"] .home-prayer-carousel {
+  width: 100%;
+  max-width: 720px;
+  margin-inline: auto;
+}
+[data-sakina-desktop-runtime="true"] .home-prayer-times-section {
+  max-width: 760px;
+}
+
+.quran-reciter-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+[data-sakina-desktop-runtime="true"] .quran-reciter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+[data-sakina-desktop-runtime="true"] .quran-reciter-refresh,
+[data-sakina-desktop-runtime="true"] .quran-reciter-more {
+  grid-column: 1 / -1;
+}
+[data-sakina-desktop-runtime="true"] .quran-reciter-card {
+  min-width: 0;
+  min-height: 112px;
+}
+
+[data-sakina-desktop-runtime="true"] .hadith-reader-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+[data-sakina-desktop-runtime="true"] .hadith-reader-cards > :not(:first-child) {
+  margin-block-start: 0;
+}
+[data-sakina-desktop-runtime="true"] .hadith-reader-card {
+  min-width: 0;
+}
+[data-sakina-desktop-runtime="true"] .hadith-reader-empty,
+[data-sakina-desktop-runtime="true"] .hadith-reader-pagination {
+  grid-column: 1 / -1;
+}
