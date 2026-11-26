@@ -177,6 +177,14 @@ export default function QuranReaderScreen({
 
   // Controls & Modals
   const [showControls, setShowControls] = useState(true);
+
+  /* The window-controls capsule follows the mushaf's own control visibility,
+     with the same fade/slide so the whole chrome disappears together. */
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-sakina-immersive-controls", showControls ? "shown" : "hidden");
+    return () => { root.removeAttribute("data-sakina-immersive-controls"); };
+  }, [showControls]);
   const [showSettings, setShowSettings] = useState(false);
   const [showActionCard, setShowActionCard] = useState(false);
   const [selectedVerseForAction, setSelectedVerseForAction] = useState<SelectedVerseInfo | null>(null);

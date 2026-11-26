@@ -534,6 +534,57 @@ html.sk-lowpower .liquid-glass-button {
 [data-sakina-desktop-runtime="true"] .sakina-home-header__settings { pointer-events: auto; }
 [data-sakina-desktop-runtime="true"] .sakina-home-header__brand { pointer-events: none; }
 
+/* ── Full-screen surfaces that shipped as a 390/430px "device" column ──────
+   On the desktop runtime they must fill the window, not sit in the middle as
+   a phone. Layout, colours, capsules and motion stay exactly as designed. */
+[data-sakina-desktop-runtime="true"] .azkar-counter {
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+[data-sakina-desktop-runtime="true"] .azkar-counter__bar {
+  position: fixed;
+  top: var(--desktop-topbar-top);
+  left: var(--capsule-rail-left);
+  right: var(--capsule-rail-side);
+  height: var(--desktop-topbar-height);
+  padding: 0;
+  z-index: 55;
+  align-items: center;
+  pointer-events: none;
+}
+[data-sakina-desktop-runtime="true"] .azkar-counter__bar > * { pointer-events: auto; }
+
+[data-sakina-desktop-runtime="true"] .sakina-player-shell {
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  transform: none !important;
+  translate: none !important;
+}
+/* Desktop composition: the same blocks, laid out on a desktop panel instead of
+   a 390px strip — artwork/titles on the start edge, transport under them, dock
+   pinned to the bottom of the panel. */
+[data-sakina-desktop-runtime="true"] .sakina-player-shell main.player-desktop-column {
+  max-width: 680px;
+  width: 100%;
+  margin-inline: auto;
+  justify-content: center;
+  gap: 4px;
+}
+[data-sakina-desktop-runtime="true"] .sakina-player-shell main.player-desktop-column > div {
+  max-width: 100%;
+}
+[data-sakina-desktop-runtime="true"] .sakina-player-shell > div > :last-child {
+  max-width: 680px;
+  width: 100%;
+  margin-inline: auto;
+}
+
 .hero-image {
   animation: heroZoom 24s ease-in-out infinite alternate;
   transform-origin: center center;

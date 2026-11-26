@@ -407,3 +407,22 @@ html:not([data-theme="dark"]) .sa-av {
     transition: none !important;
   }
 }
+
+/* ── Desktop: the login header is the page row ──────────────────────────────
+   Same capsules, same sizes (43px), only moved onto the row line: the brand
+   capsule on the right inset, the original back button right after the
+   window-controls capsule. z-40 keeps them above .progressive-blur (18). */
+[data-sakina-desktop-runtime="true"] .sakinah-auth .sa-top {
+  grid-area: auto;
+  position: fixed;
+  top: var(--desktop-topbar-top);
+  left: var(--capsule-rail-left);
+  right: var(--capsule-rail-side);
+  height: var(--desktop-topbar-height);
+  padding: 0;
+  z-index: 40;
+  align-items: center;
+  pointer-events: none;
+}
+[data-sakina-desktop-runtime="true"] .sakinah-auth .sa-cap,
+[data-sakina-desktop-runtime="true"] .sakinah-auth .sa-back { pointer-events: auto; }

@@ -43,7 +43,19 @@
   box-shadow: 0 16px 36px -10px rgba(43, 26, 16, .18), 0 4px 10px -2px rgba(43, 26, 16, .06), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(43, 26, 16, .05);
   -webkit-backdrop-filter: blur(26px) saturate(2.1);
   backdrop-filter: blur(26px) saturate(2.1);
-  transition: opacity .3s;
+  transition: opacity .3s cubic-bezier(.25, 1, .5, 1), transform .3s cubic-bezier(.25, 1, .5, 1);
+}
+
+/* Mushaf reader (immersive): the window capsule hides and returns with the
+   reader's own controls — same 300ms ease-out, same 20px slide. */
+html[data-sakina-immersive-controls="hidden"] .sakina-window-titlebar__controls {
+  opacity: 0;
+  transform: translateY(-20px);
+  pointer-events: none;
+}
+html[data-sakina-immersive-controls="shown"] .sakina-window-titlebar__controls {
+  opacity: 1;
+  transform: translateY(0);
 }
 .sakina-window-titlebar__controls.sk-rim { position: fixed; }
 
@@ -92,4 +104,5 @@ html[data-theme="dark"] .sakina-window-titlebar__button--close:active { backgrou
 }
 @media (prefers-reduced-motion: reduce) {
   .sakina-window-titlebar__button, .sakina-window-titlebar__controls { transition-duration: .01ms !important; }
+  html[data-sakina-immersive-controls="hidden"] .sakina-window-titlebar__controls { transform: none; }
 }

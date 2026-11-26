@@ -159,3 +159,29 @@ html:not([data-theme="dark"]) .azref-root :is(.ib,.dock,.lg-cap:not(.dlp)){
 }
 html:not([data-theme="dark"]) .azref-root :is(.btn,.dlp){background:var(--sk-accent-bright);color:var(--sk-label);border:1px solid rgba(43,26,16,.15);box-shadow:0 4px 12px rgba(222,171,101,.25),inset 0 1px 0 0 rgba(255,255,255,.3)}
 html:not([data-theme="dark"]) .azref-root :is(.sheet,.k-sheet,.menu,.k-pv){box-shadow:var(--sk-amb-card)}
+
+/* ── Desktop: the azkar reference screen fills the window and its bar owns the
+   same single top row as every other page (capsules and sizes untouched). ── */
+[data-sakina-desktop-runtime="true"] .azref-root .app{
+  max-width:none;
+  padding:calc(var(--desktop-band-height) + 6px) var(--capsule-rail-side) 18px;
+}
+[data-sakina-desktop-runtime="true"] .azref-root .bar{
+  position:fixed;
+  top:var(--desktop-topbar-top);
+  left:var(--capsule-rail-left);
+  right:var(--capsule-rail-side);
+  height:var(--desktop-topbar-height);
+  z-index:55;
+  align-items:center;
+}
+[data-sakina-desktop-runtime="true"] .azref-root h1{
+  margin:2px 4px 0;
+}
+[data-sakina-desktop-runtime="true"] .azref-root .stage{
+  max-width:900px;
+  width:100%;
+  margin:0 auto;
+}
+[data-sakina-desktop-runtime="true"] .azref-root .cnt,
+[data-sakina-desktop-runtime="true"] .azref-root .dock{ margin-inline:auto; }

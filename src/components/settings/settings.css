@@ -367,8 +367,9 @@
 
 /* ── الشريط العلوي ────────────────────────────────────────────────────── */
 .st-topbar {
-  /* فوق التدرج العلوي (.progressive-blur = 18) كي لا تُضبَّب الكبسولات. */
-  z-index: 19;
+  /* فوق التدرج العلوي (.progressive-blur = 18) وفوق شريط سحب النافذة
+     (.sakina-window-titlebar = 30) كي لا يسرق الشريط نقرات أزرار الصف. */
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: space-between;

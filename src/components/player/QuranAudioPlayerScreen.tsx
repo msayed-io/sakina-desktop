@@ -632,7 +632,7 @@ export function QuranAudioPlayerScreen({
 
 
       {/* ─────────────────── MAIN METADATA BLOCK ─────────────────── */}
-      <main className="relative z-10 flex-1 flex flex-col justify-end px-6 pb-2">
+      <main className="player-desktop-column relative z-10 flex-1 flex flex-col justify-end px-6 pb-2">
         <div className="flex items-center justify-between w-full mb-8">
           
           {/* Favorite Button */}

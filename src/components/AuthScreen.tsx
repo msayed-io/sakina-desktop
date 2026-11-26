@@ -289,23 +289,25 @@ function LegalDocument({ view, onBack }: { view: LegalView; onBack: () => void }
 
   return (
     <main dir="rtl" className="min-h-[100dvh] overflow-y-auto bg-[var(--sk-bg)] text-[var(--sk-label)]">
-      <div className="mx-auto min-h-[100dvh] w-full max-w-[440px] px-5 pb-10 pt-5 sm:px-7">
-        <header className="flex items-center justify-between">
-          <div className="cut-crystal-capsule sk-rim flex h-10 items-center justify-center px-5 shadow-md">
-            <span className="pt-0.5 font-display text-[17px] font-black text-[var(--sk-label)]">سَكِينَة</span>
-          </div>
-          <button type="button" onClick={onBack} aria-label="رجوع" className="cut-crystal-capsule sk-rim grid h-10 w-10 place-items-center text-[var(--sk-label)] shadow-md transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b88a4f]/45 dark:focus-visible:ring-[var(--sk-accent)]/45">
-            <ArrowRight size={20} strokeWidth={1.8} className="mr-0.5" />
-          </button>
-        </header>
+      {/* Same fixed capsule row as every other screen (z-40 > blur 18 > drag 30). */}
+      <header className="desktop-capsule-rail z-40">
+        <div className="cut-crystal-capsule sk-rim flex h-10 items-center justify-center px-5 shadow-md">
+          <span className="pt-0.5 font-display text-[17px] font-black text-[var(--sk-label)]">سَكِينَة</span>
+        </div>
+        <button type="button" onClick={onBack} aria-label="رجوع" className="cut-crystal-capsule sk-rim grid h-10 w-10 place-items-center text-[var(--sk-label)] shadow-md transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b88a4f]/45 dark:focus-visible:ring-[var(--sk-accent)]/45">
+          <ArrowRight size={20} strokeWidth={1.8} className="mr-0.5" />
+        </button>
+      </header>
+
+      <div className="mx-auto min-h-[100dvh] w-full max-w-[440px] px-5 pb-10 pt-24 sm:px-7 md:max-w-[760px] md:px-10">
 
         <section className="mt-9 text-right">
           <p className="text-[12px] font-bold text-[var(--sk-accent-deep)]">سكينة · وضوح وطمأنينة</p>
           <h1 className="mt-2 font-display text-[30px] font-black leading-tight text-[var(--sk-label)]">{isTerms ? "شروط الاستخدام" : "سياسة الخصوصية"}</h1>
-          <p className="mt-3 text-[13px] leading-7 text-[#6f6257]">آخر تحديث: ١٦ أغسطس ٢٠٢٦</p>
+          <p className="mt-3 text-[13px] leading-7 text-[var(--sk-label2)]">آخر تحديث: ١٦ أغسطس ٢٠٢٦</p>
         </section>
 
-        <article className="mt-7 space-y-6 text-[14px] leading-8 text-[#4f443a]">
+        <article className="mt-7 space-y-6 text-[14px] leading-8 text-[var(--sk-label)]">
           {isTerms ? <TermsContent /> : <PrivacyContent />}
         </article>
       </div>

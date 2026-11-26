@@ -347,10 +347,10 @@ export default function AzkarCounterScreen({
       exit={{ opacity: 0, y: "100%" }}
       transition={cardMotionTransition}
       dir="rtl"
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--sk-bg)] md:max-w-[430px] md:mx-auto md:shadow-[0_24px_64px_rgba(43,26,16,0.3)] md:my-6 md:rounded-[40px] md:border md:border-white/20 overflow-hidden"
+      className="azkar-counter fixed inset-0 z-50 flex flex-col bg-[var(--sk-bg)] md:max-w-[430px] md:mx-auto md:shadow-[0_24px_64px_rgba(43,26,16,0.3)] md:my-6 md:rounded-[40px] md:border md:border-white/20 overflow-hidden"
     >
       {/* ── HEADER NAVIGATION ROW ── */}
-      <header className="sticky top-0 z-10 flex items-center justify-between px-6 pt-6 pb-2">
+      <header className="azkar-counter__bar sticky top-0 z-10 flex items-center justify-between px-6 pt-6 pb-2">
         {/* Bookmark Action */}
         <button
           onClick={(e) => {
