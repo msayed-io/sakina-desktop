@@ -592,8 +592,15 @@ html.sk-lowpower .liquid-glass-button {
 [data-mushaf-tone] { --mushaf-chrome-fg: #2b1a10; }
 [data-mushaf-tone="dark"] { --mushaf-chrome-fg: #f4ece1; }
 
-[data-mushaf-tone="light"] .cut-crystal-capsule {
-  background: linear-gradient(180deg, rgba(253, 252, 251, 0.88) 0%, rgba(244, 240, 234, 0.80) 100%);
+/* Light pages reproduce .cut-crystal-capsule / .cut-crystal-panel *verbatim*
+   (same numbers, same order) so the only thing that changes when the app is in
+   the dark theme is which recipe wins — never the recipe itself. */
+html[data-theme] [data-mushaf-tone="light"] .cut-crystal-capsule {
+  background: linear-gradient(
+    180deg,
+    rgba(253, 252, 251, 0.82) 0%,
+    rgba(244, 240, 234, 0.68) 100%
+  );
   -webkit-backdrop-filter: blur(30px) saturate(220%) contrast(99%) brightness(103%);
   backdrop-filter: blur(30px) saturate(220%) contrast(99%) brightness(103%);
   border: 1px solid rgba(43, 26, 16, 0.10);
@@ -603,14 +610,22 @@ html.sk-lowpower .liquid-glass-button {
               inset 0 -1px 0 0 rgba(43, 26, 16, 0.05);
   color: var(--mushaf-chrome-fg);
 }
-[data-mushaf-tone="light"] .cut-crystal-panel {
-  background: var(--sk-bg3);
-  border: 1px solid rgba(43, 26, 16, 0.08);
-  box-shadow: 0 24px 60px -22px rgba(43, 26, 16, 0.30);
+html[data-theme] [data-mushaf-tone="light"] .cut-crystal-panel {
+  background: linear-gradient(
+    180deg,
+    rgba(253, 252, 251, 0.75) 0%,
+    rgba(244, 240, 234, 0.60) 100%
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) contrast(99%) brightness(102%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) contrast(99%) brightness(102%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-ambient), var(--glass-lensing);
   color: var(--mushaf-chrome-fg);
 }
 
-[data-mushaf-tone="dark"] .cut-crystal-capsule {
+/* Only the dark page swaps to the dark recipe (and the physical rim owns its
+   edge there); light pages keep their hover/active recipes untouched. */
+html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule {
   background: rgba(44, 44, 46, 0.64);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -618,7 +633,7 @@ html.sk-lowpower .liquid-glass-button {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.50);
   color: var(--mushaf-chrome-fg);
 }
-[data-mushaf-tone="dark"] .cut-crystal-panel {
+html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-panel {
   background: rgba(35, 33, 31, 0.94);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   backdrop-filter: blur(24px) saturate(180%);
@@ -626,10 +641,14 @@ html.sk-lowpower .liquid-glass-button {
   box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.70);
   color: var(--mushaf-chrome-fg);
 }
-/* Inside the reader the rim owns the edge: no second light-recipe highlight. */
-[data-mushaf-tone] .cut-crystal-capsule.sk-rim:hover,
-[data-mushaf-tone] .cut-crystal-capsule.sk-rim:focus-visible,
-[data-mushaf-tone] .cut-crystal-capsule.sk-rim:active {
+/* The three light pages never carry a canvas rim: their edge is exactly the
+   light recipe's (border + inset highlight), in either app theme. */
+html[data-theme] [data-mushaf-tone="light"] [data-qf-rim] > .qf-specular-rim { display: none; }
+
+/* Inside the dark page the rim owns the edge: no second light-recipe highlight. */
+html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:hover,
+html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:focus-visible,
+html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
   border-color: transparent;
 }
 [data-sakina-desktop-runtime="true"] .sakina-player-shell > div > :last-child {
