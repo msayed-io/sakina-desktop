@@ -1,7 +1,6 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import SplashScreen from "./components/SplashScreen";
-import WindowTitleBar from "./components/WindowTitleBar";
 import { useDarkRims } from "./theme/useDarkRims";
 import "./index.css";
 
@@ -65,7 +64,6 @@ function Boot() {
       {!isPublicShare && !isSplashComplete && (
         <SplashScreen canComplete={isAppReady} onComplete={() => setIsSplashComplete(true)} />
       )}
-      {isTauriRuntime && <WindowTitleBar />}
     </div>
   );
 }

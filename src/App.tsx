@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from "motion/react";
 import AuthScreen from "@/components/AuthScreen";
 import SakeenahLineSpinner from "@/components/SakeenahLineSpinner";
 import ProgressiveBlur from "@/components/ProgressiveBlur";
+import WindowTitleBar from "@/components/WindowTitleBar";
 import HijriMonthScreen, { preloadHijriHero } from "@/features/hijri-month/HijriMonthScreen";
 import { DEFAULT_HIJRI_OFFSET, formatHijriDate, getHijriOffset, localCivilDay, subscribeHijriOffset, upcomingHijriOccasions } from "@/services/hijri-calendar";
 import type { AuthUser } from "@/services/auth-service";
@@ -1063,6 +1064,39 @@ function AuthenticatedApp() {
      ═══════════════════════════════════════════════════════════════════ */
   return (
       <div dir="rtl" className="min-h-screen w-full overflow-x-hidden bg-[var(--sk-bg)] text-[var(--sk-label)]">
+        <WindowTitleBar
+          title={{
+            main: "سَكِينَة",
+            azkar: "الأذكار",
+            quran: "القرآن",
+            hadith: "الكتب",
+            "sakeenah-ai": "سكينة AI",
+            settings: "الإعدادات",
+          }[activeTab]}
+          actions={activeTab === "main" ? (
+            <button
+              type="button"
+              className="sakina-window-titlebar__button"
+              aria-label="فتح الإعدادات"
+              title="الإعدادات"
+              data-action-label="الإعدادات"
+              onClick={() => setActiveTab("settings")}
+            >
+              <SettingsIcon />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sakina-window-titlebar__button"
+              aria-label="العودة للرئيسية"
+              title="العودة للرئيسية"
+              data-action-label="العودة"
+              onClick={handleBackToMain}
+            >
+              <ArrowLeftIcon />
+            </button>
+          )}
+        />
 
       {/* ── Azkar Counter Overlay (full screen) ── */ }
       {showAzkarCounter && (
@@ -1560,6 +1594,8 @@ function AuthenticatedApp() {
         {(visitedTabs.has("sakeenah-ai") || activeTab === "sakeenah-ai") && (
           <div
             className={`relative min-h-screen w-full overflow-x-hidden overflow-y-auto ${activeTab === "sakeenah-ai" ? "block" : "hidden"}${activeTab === "sakeenah-ai" && showAzkarCounter ? " invisible" : ""}`}
+            data-scroll-container="true"
+            data-scroll-active={activeTab === "sakeenah-ai" ? "true" : "false"}
             data-clarity-mask="true"
             data-sakeenah-ai-surface="true"
           >

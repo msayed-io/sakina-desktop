@@ -441,6 +441,9 @@ html.sk-lowpower .liquid-glass-button {
 
 /* One viewport-relative geometry for every screen's existing capsule row. */
 :root {
+  --desktop-topbar-height: 56px;
+  --desktop-topbar-gap: 8px;
+  --desktop-topbar-capsule-height: 40px;
   --capsule-rail-top: max(20px, env(safe-area-inset-top, 0px));
   --capsule-rail-side: 16px;
 }
@@ -449,8 +452,8 @@ html.sk-lowpower .liquid-glass-button {
    custom Windows titlebar, but keep the app's document/layout flow unchanged.
    Every shared fixed capsule inherits this one measured offset. */
 [data-sakina-desktop-runtime="true"] {
-  --sakina-window-chrome-height: 56px;
-  --sakina-window-chrome-gap: 16px;
+  --sakina-window-chrome-height: var(--desktop-topbar-height);
+  --sakina-window-chrome-gap: var(--desktop-topbar-gap);
   --capsule-rail-top: calc(
     var(--sakina-window-chrome-height) +
     var(--sakina-window-chrome-gap) +
