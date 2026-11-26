@@ -439,25 +439,21 @@ html.sk-lowpower .liquid-glass-button {
   backdrop-filter: none !important;
 }
 
-/* One viewport-relative geometry for every screen's existing capsule row. */
+/* One viewport-relative geometry for the single top row of every screen.
+   The row is ONE line: [window controls][original page capsules].
+   Every item on it shares --desktop-topbar-height and one gap variable. */
 :root {
-  --desktop-topbar-height: 56px;
-  --desktop-topbar-gap: 8px;
-  --desktop-topbar-capsule-height: 40px;
-  --capsule-rail-top: max(20px, env(safe-area-inset-top, 0px));
+  --desktop-topbar-top: max(20px, env(safe-area-inset-top, 0px));
+  --desktop-topbar-height: 40px;  /* identical to the page capsule height (h-10) */
+  --desktop-topbar-gap: 8px;      /* the single inter-item gap: --top-gap */
+  --desktop-controls-width: 96px; /* replaced by the measured capsule width at runtime */
+  --desktop-band-height: calc(var(--desktop-topbar-top) + var(--desktop-topbar-height));
+  --capsule-rail-top: var(--desktop-topbar-top);
   --capsule-rail-side: 16px;
-}
-
-/* Tauri has no native decorations: reserve a visual chrome lane for the
-   custom Windows titlebar, but keep the app's document/layout flow unchanged.
-   Every shared fixed capsule inherits this one measured offset. */
-[data-sakina-desktop-runtime="true"] {
-  --sakina-window-chrome-height: var(--desktop-topbar-height);
-  --sakina-window-chrome-gap: var(--desktop-topbar-gap);
-  --capsule-rail-top: calc(
-    var(--sakina-window-chrome-height) +
-    var(--sakina-window-chrome-gap) +
-    env(safe-area-inset-top, 0px)
+  --capsule-rail-left: calc(
+    var(--capsule-rail-side) +
+    var(--desktop-controls-width) +
+    var(--desktop-topbar-gap)
   );
 }
 
@@ -465,6 +461,12 @@ html.sk-lowpower .liquid-glass-button {
   :root {
     --capsule-rail-side: 32px;
   }
+}
+
+/* Tauri has no native decorations: the window-controls capsule owns the left
+   corner of the same row, and every page capsule row starts right after it. */
+[data-sakina-desktop-runtime="true"] {
+  --top-gap: var(--desktop-topbar-gap);
 }
 
 .desktop-capsule-rail {
@@ -478,15 +480,59 @@ html.sk-lowpower .liquid-glass-button {
   pointer-events: none;
 }
 
+[data-sakina-desktop-runtime="true"] .desktop-capsule-rail {
+  left: var(--capsule-rail-left);
+  right: var(--capsule-rail-side);
+  gap: var(--top-gap);
+  min-height: var(--desktop-topbar-height);
+}
+
 .desktop-capsule-rail > * {
   pointer-events: auto;
 }
 
+/* Capsules that a page positions on its own (not inside a rail) still land on
+   the same line: top centred against --desktop-topbar-height, left offset
+   after the window-controls capsule. */
 .desktop-capsule-left {
   position: fixed;
   top: var(--capsule-rail-top);
   left: var(--capsule-rail-side);
 }
+
+[data-sakina-desktop-runtime="true"] .desktop-capsule-left {
+  left: var(--capsule-rail-left);
+}
+
+[data-sakina-desktop-runtime="true"] .capsule-row-item {
+  top: calc(var(--desktop-topbar-top) + (var(--desktop-topbar-height) - 36px) / 2) !important;
+}
+
+[data-sakina-desktop-runtime="true"] .capsule-row-item--left {
+  left: var(--capsule-rail-left) !important;
+}
+
+/* Home identity on the desktop row: the original settings button sits right
+   after the window-controls capsule, and the original «سَكِينَة» wordmark is
+   plain text in the right corner — same font, same weight, no capsule, no
+   motion. The small «SAKINAH» line is not rendered on desktop at all. */
+[data-sakina-desktop-runtime="true"] .sakina-home-header {
+  position: fixed;
+  top: var(--desktop-topbar-top);
+  left: var(--capsule-rail-left);
+  right: var(--capsule-rail-side);
+  height: var(--desktop-topbar-height);
+  margin: 0;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 39;
+  pointer-events: none;
+  transition: none;
+}
+
+[data-sakina-desktop-runtime="true"] .sakina-home-header__settings { pointer-events: auto; }
+[data-sakina-desktop-runtime="true"] .sakina-home-header__brand { pointer-events: none; }
 
 .hero-image {
   animation: heroZoom 24s ease-in-out infinite alternate;

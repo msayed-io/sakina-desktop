@@ -1,62 +1,42 @@
-/* Tauri window chrome is portaled to document.body and never participates in app layout. */
-@property --swt-k {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
+/* Desktop window chrome.
+   Two portaled nodes only: a transparent drag strip and the window-controls
+   capsule. The capsule is vertically centred on the same line as every page
+   capsule (--desktop-topbar-height = the page capsule height). */
+
 .sakina-window-titlebar,
-.sakina-window-titlebar * {
+.sakina-window-titlebar__controls,
+.sakina-window-titlebar__controls * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 1. Drag strip: covers the row band, paints BELOW every page capsule row
+   (page rails are z-40+, this is z-30) so it never eats a capsule click. */
 .sakina-window-titlebar {
-  --swt-ease: cubic-bezier(.25, 1, .5, 1);
-  --swt-ong: var(--sk-label);
   position: fixed;
   top: 0;
-  inset-inline: 0;
-  z-index: 51;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 56px;
-  padding-inline: 14px;
-  direction: ltr;
-  font: 400 14px/1.6 "Thmanyah Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  color: var(--sk-label);
-  user-select: none;
-  -webkit-user-select: none;
+  left: 0;
+  right: 0;
+  height: var(--desktop-band-height, 60px);
+  z-index: 30;
   background: transparent;
   border: 0;
   box-shadow: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.sakina-window-titlebar::after {
-  position: absolute;
-  inset-inline: 0;
-  top: 56px;
-  height: 24px;
-  content: "";
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sk-bg) 35%, transparent), transparent);
-  filter: blur(7px);
-  transition: opacity 250ms var(--swt-ease);
-}
-.sakina-window-titlebar--scrolled::after { opacity: .9; }
 
-html[data-theme="dark"] .sakina-window-titlebar { --swt-ong: var(--sk-bg); }
-.sakina-window-titlebar :focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 2px; }
-.sakina-window-titlebar__leading { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sakina-window-titlebar__spacer { flex: 1; align-self: stretch; min-width: 8px; }
-.sakina-window-titlebar__actions { display: flex; align-items: center; gap: 4px; min-width: 0; }
-
+/* 2. Window-controls capsule: left corner, same height as page capsules. */
 .sakina-window-titlebar__controls {
+  position: fixed;
+  top: var(--desktop-topbar-top, 20px);
+  left: var(--capsule-rail-side, 16px);
+  z-index: 60;
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 40px;
-  padding: 4px;
+  height: var(--desktop-topbar-height, 40px);
+  padding: 6px;
   border: 1px solid rgba(43, 26, 16, .1);
   border-radius: 9999px;
   background: linear-gradient(180deg, rgba(253, 252, 251, .82), rgba(244, 240, 234, .68));
@@ -65,17 +45,24 @@ html[data-theme="dark"] .sakina-window-titlebar { --swt-ong: var(--sk-bg); }
   backdrop-filter: blur(26px) saturate(2.1);
   transition: opacity .3s;
 }
-html[data-theme="dark"] .sakina-window-titlebar__controls { border-color: transparent; background: var(--sk-glass); box-shadow: var(--sk-amb-card); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
-html[data-theme="dark"] .sakina-window-titlebar__controls { background: linear-gradient(atan2(var(--gw, 108px), calc(var(--gh, 40px) * -1)), rgba(255, 255, 255, .169) 0%, rgba(255, 255, 255, .039) 60%, rgba(255, 255, 255, .039) 100%), rgba(16, 16, 16, .11); -webkit-backdrop-filter: blur(5px) saturate(1.5); backdrop-filter: blur(5px) saturate(1.5); box-shadow: var(--sk-drop); }
-.sakina-window-titlebar__controls.sk-rim { position: relative; }
-html[data-theme="dark"] .sakina-window-titlebar__controls.sk-rim { border-width: 0; }
+.sakina-window-titlebar__controls.sk-rim { position: fixed; }
+
+html[data-theme="dark"] .sakina-window-titlebar__controls {
+  border-color: transparent;
+  background: var(--sk-glass);
+  box-shadow: var(--sk-amb-card);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+}
 html[data-theme="dark"] .sakina-window-titlebar__controls.sk-rim:not(:hover):not(:focus-visible):not(:active) { box-shadow: var(--sk-drop); }
+
+.sakina-window-titlebar__controls--unfocused { opacity: .6; }
 
 .sakina-window-titlebar__button {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   flex: none;
   padding: 0;
   border: 0;
@@ -84,67 +71,25 @@ html[data-theme="dark"] .sakina-window-titlebar__controls.sk-rim:not(:hover):not
   color: var(--sk-label2);
   font: inherit;
   cursor: pointer;
-  transition: background .3s var(--swt-ease), color .3s var(--swt-ease), transform .25s var(--swt-ease);
+  transition: background .3s cubic-bezier(.25, 1, .5, 1), color .3s cubic-bezier(.25, 1, .5, 1), transform .25s cubic-bezier(.25, 1, .5, 1);
 }
 .sakina-window-titlebar__button:hover { background: color-mix(in srgb, var(--sk-label) 10%, transparent); color: var(--sk-label); }
 .sakina-window-titlebar__button:active { transform: scale(.92); }
-.sakina-window-titlebar__button--close:hover { background: var(--sk-accent-bright); color: var(--swt-ong); }
+.sakina-window-titlebar__button--close:hover { background: var(--sk-accent-bright); color: var(--sk-label); }
+html[data-theme="dark"] .sakina-window-titlebar__button--close:hover { color: var(--sk-bg); }
 .sakina-window-titlebar__button--close:active { background: #d39f57; }
 html[data-theme="dark"] .sakina-window-titlebar__button--close:active { background: #DCD0B2; }
-.sakina-window-titlebar__button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.sakina-window-titlebar__button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 
-.sakina-window-titlebar__title {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 1 auto;
-  min-width: 0;
-  height: 40px;
-  padding-inline: 20px;
-  direction: rtl;
-  white-space: nowrap;
-}
-.sakina-window-titlebar__title-bg {
-  --swt-k: 0;
-  position: absolute;
-  inset: 0;
-  border: 1px solid color-mix(in srgb, var(--sk-label) calc(10% * var(--swt-k)), transparent);
-  border-radius: 9999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--sk-bg3) calc(82% * var(--swt-k)), transparent), color-mix(in srgb, var(--sk-bg2) calc(68% * var(--swt-k)), transparent));
-  box-shadow: 0 16px 36px -10px color-mix(in srgb, var(--sk-label) calc(18% * var(--swt-k)), transparent), 0 4px 10px -2px color-mix(in srgb, var(--sk-label) calc(6% * var(--swt-k)), transparent), inset 0 1px 0 color-mix(in srgb, white calc(95% * var(--swt-k)), transparent), inset 0 -1px 0 color-mix(in srgb, var(--sk-label) calc(5% * var(--swt-k)), transparent);
-  -webkit-backdrop-filter: blur(calc(5px + 25px * var(--swt-k))) saturate(calc(100% + 120% * var(--swt-k)));
-  backdrop-filter: blur(calc(5px + 25px * var(--swt-k))) saturate(calc(100% + 120% * var(--swt-k)));
-  transform: scale(.92, .8);
-  pointer-events: none;
-  transition: --swt-k 250ms var(--swt-ease), transform 250ms var(--swt-ease);
-}
-.sakina-window-titlebar--scrolled .sakina-window-titlebar__title-bg { --swt-k: 1; transform: scale(1.02); transition-duration: 600ms; }
-html[data-theme="dark"] .sakina-window-titlebar__title-bg { background: color-mix(in srgb, var(--sk-glass) calc(100% * var(--swt-k)), transparent); box-shadow: color-mix(in srgb, var(--sk-amb-tabbar) calc(100% * var(--swt-k)), transparent); }
-.sakina-window-titlebar__title-text { position: relative; overflow: hidden; text-overflow: ellipsis; font: 700 14.5px/1 "Thmanyah Sans", sans-serif; }
-.sakina-window-titlebar__title-text--changing { animation: sakina-title-swap 280ms var(--swt-ease) both; }
-@keyframes sakina-title-swap { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.sakina-window-titlebar__controls :focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 2px; }
 
-.sakina-window-titlebar:not(.sakina-window-titlebar--focused) .sakina-window-titlebar__controls,
-.sakina-window-titlebar:not(.sakina-window-titlebar--focused) .sakina-window-titlebar__actions { opacity: .6; }
-.sakina-window-titlebar__actions button { max-width: 170px; }
-
-@media (max-width: 560px) {
-  .sakina-window-titlebar { gap: 6px; padding-inline: 8px; }
-  .sakina-window-titlebar__leading { gap: 4px; }
-  .sakina-window-titlebar__actions { gap: 2px; }
-  .sakina-window-titlebar__actions [data-action-label] { display: none; }
-  .sakina-window-titlebar__title { padding-inline: 12px; }
-}
 @media (max-width: 390px) {
-  .sakina-window-titlebar__title { max-width: 42vw; }
-  .sakina-window-titlebar__button { width: 29px; height: 29px; }
-  .sakina-window-titlebar__controls { height: 36px; padding: 3px; }
+  .sakina-window-titlebar__button { width: 26px; height: 26px; }
+  .sakina-window-titlebar__controls { padding: 5px; gap: 1px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .sakina-window-titlebar__controls, .sakina-window-titlebar__title-bg { background: var(--sk-bg3); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sakina-window-titlebar__controls { background: var(--sk-bg3); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sakina-window-titlebar__button, .sakina-window-titlebar__controls, .sakina-window-titlebar__title-bg, .sakina-window-titlebar::after { transition-duration: .01ms !important; }
-  .sakina-window-titlebar__title-text--changing { animation: none !important; }
+  .sakina-window-titlebar__button, .sakina-window-titlebar__controls { transition-duration: .01ms !important; }
 }

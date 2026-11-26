@@ -140,6 +140,13 @@ html[data-theme="dark"] .azk .sk-rim-nested {
 .azk .top > * {
   pointer-events: auto;
 }
+
+/* Desktop: the same row as the window-controls capsule — the left capsule
+   starts right after it instead of under it. */
+[data-sakina-desktop-runtime="true"] .azk .top {
+  left: var(--capsule-rail-left);
+  right: var(--capsule-rail-side);
+}
 .azk .ttl {
   height: 40px;
   padding-inline: 20px;

@@ -15,3 +15,9 @@
 @media(prefers-reduced-motion:reduce){.hm-root *,.hm-root *::before,.hm-root *::after{animation:none!important;transition:none!important}}
 
 .hm-root .hm-next-count{min-width:88px}.hm-root .hm-next-count b,.hm-root .hm-days b{font:700 13px/1.5 "Thmanyah Sans",sans-serif;color:var(--sk-accent)}.hm-root .hm-days{min-width:90px}
+
+
+/* Desktop: the hijri bar owns the same single top row as every other page —
+   capsules unchanged, only moved onto the row line. */
+[data-sakina-desktop-runtime="true"] .hm-bar{position:absolute;inset-inline:0;top:var(--desktop-topbar-top);padding:0 var(--capsule-rail-side);height:var(--desktop-topbar-height);display:flex;align-items:center}
+[data-sakina-desktop-runtime="true"] .hm-top{width:100%;max-width:none;margin:0;padding-left:calc(var(--desktop-controls-width) + var(--top-gap))}

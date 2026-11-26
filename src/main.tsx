@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import SplashScreen from "./components/SplashScreen";
+import WindowTitleBar from "./components/WindowTitleBar";
 import { useDarkRims } from "./theme/useDarkRims";
 import "./index.css";
 
@@ -64,6 +65,10 @@ function Boot() {
       {!isPublicShare && !isSplashComplete && (
         <SplashScreen canComplete={isAppReady} onComplete={() => setIsSplashComplete(true)} />
       )}
+
+      {/* Desktop window controls live at the app level so they exist on the
+          splash, on the auth screen and on the public share page too. */}
+      <WindowTitleBar />
     </div>
   );
 }

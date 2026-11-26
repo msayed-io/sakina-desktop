@@ -115,7 +115,7 @@ export default function SharedSakeenahConversationPage({ token }: { token: strin
         <div className="pointer-events-none absolute right-[-10%] top-[-20%] z-0 h-[300px] w-[300px] rounded-full bg-[#b88a4f]/5 dark:bg-[var(--sk-accent)]/5 blur-[120px]" />
         <div className="pointer-events-none absolute bottom-[-10%] left-[-10%] z-0 h-[250px] w-[250px] rounded-full bg-[#deab65]/5 dark:bg-[var(--sk-accent-bright)]/5 blur-[100px]" />
 
-        <header className="desktop-capsule-rail z-20 justify-start">
+        <header className="desktop-capsule-rail z-40 justify-start">
           <a href="/" className="cut-crystal-capsule sk-rim flex h-10 items-center justify-center gap-1.5 px-5 text-[14.5px] font-display font-black shadow-md"><span>سَكِينَة AI</span></a>
         </header>
 

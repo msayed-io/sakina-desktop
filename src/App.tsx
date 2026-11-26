@@ -10,11 +10,11 @@ import React, {
   lazy,
   Suspense,
 } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import AuthScreen from "@/components/AuthScreen";
 import SakeenahLineSpinner from "@/components/SakeenahLineSpinner";
 import ProgressiveBlur from "@/components/ProgressiveBlur";
-import WindowTitleBar from "@/components/WindowTitleBar";
 import HijriMonthScreen, { preloadHijriHero } from "@/features/hijri-month/HijriMonthScreen";
 import { DEFAULT_HIJRI_OFFSET, formatHijriDate, getHijriOffset, localCivilDay, subscribeHijriOffset, upcomingHijriOccasions } from "@/services/hijri-calendar";
 import type { AuthUser } from "@/services/auth-service";
@@ -65,6 +65,12 @@ const loadAsma = () => import("@/components/AsmaAlHusnaScreen");
 const loadSettings = () => import("@/components/settings/SettingsExperience");
 const loadPrayerSettings = () => import("@/components/PrayerSettingsScreen").then((m) => ({ default: m.PrayerSettingsScreen }));
 const LazyAzkar = lazy(loadAzkar), LazyCounter = lazy(loadCounter), LazyQuran = lazy(loadQuran);
+
+/* Tauri desktop runtime: the window owns one top row, so the home identity
+   (settings + wordmark) is rendered on that row instead of inside the hero. */
+const IS_DESKTOP_RUNTIME = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+
 const LazyHadith = lazy(loadHadith), LazyLibrary = lazy(loadLibrary), LazyAi = lazy(loadAi);
 const LazyAsma = lazy(loadAsma), LazySettings = lazy(loadSettings), LazyPrayerSettings = lazy(loadPrayerSettings);
 
@@ -258,6 +264,10 @@ function AuthenticatedApp() {
   const AsmaAlHusnaScreen = preparedScreens.asma ?? LazyAsma;
   const SettingsScreen = preparedScreens.settings ?? LazySettings;
   const PrayerSettingsScreen = preparedScreens.prayerSettings ?? LazyPrayerSettings;
+  /* Desktop: the home identity is MOVED (same element, same props) onto the
+     window top row; it lives inside the home tab so it disappears with it. */
+  const [homeTopRowHost, setHomeTopRowHost] = useState<HTMLDivElement | null>(null);
+
   /* ── Existing state ── */
   const [now, setNow] = useState(() => new Date());
   const hijriOffset = useSyncExternalStore(subscribeHijriOffset, getHijriOffset, () => DEFAULT_HIJRI_OFFSET);
@@ -1062,41 +1072,45 @@ function AuthenticatedApp() {
   /* ═══════════════════════════════════════════════════════════════════
      RENDER
      ═══════════════════════════════════════════════════════════════════ */
+  /* The home identity lives on the desktop top row only while the home page
+     itself is the visible surface (no full-screen overlay above it). */
+  const showDesktopHomeRow = activeTab === "main" &&
+    !showAzkarCounter && !showAsmaAlHusna && !showHijriMonth &&
+    !showSakinaLibrary && !activePrayerSettings;
+
+  const homeHeader = (
+    <header
+      className="sakina-home-header mb-8 flex items-center justify-between text-[#fff9f1] transition-all duration-300 ease-in-out"
+      style={IS_DESKTOP_RUNTIME ? undefined : {
+        opacity: isScrolled ? 0 : 1,
+        pointerEvents: isScrolled ? "none" : "auto",
+        transform: isScrolled
+          ? "translateY(-10px) scale(0.95)"
+          : "translateY(0) scale(1)",
+      }}
+    >
+      <button
+        className="sakina-home-header__settings inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-sm transition-colors hover:bg-white/20"
+        aria-label="فتح الإعدادات"
+        onClick={() => setActiveTab("settings")}
+      >
+        <UserIdentityIcon user={currentUser} />
+      </button>
+      <div className="sakina-home-header__brand text-left">
+        {!IS_DESKTOP_RUNTIME && (
+          <p className="text-[10px] tracking-[0.24em] text-white/70">
+            SAKINAH
+          </p>
+        )}
+        <h1 className="text-[29px] font-display font-black leading-none">
+          سَكِينَة
+        </h1>
+      </div>
+    </header>
+  );
+
   return (
       <div dir="rtl" className="min-h-screen w-full overflow-x-hidden bg-[var(--sk-bg)] text-[var(--sk-label)]">
-        <WindowTitleBar
-          title={{
-            main: "سَكِينَة",
-            azkar: "الأذكار",
-            quran: "القرآن",
-            hadith: "الكتب",
-            "sakeenah-ai": "سكينة AI",
-            settings: "الإعدادات",
-          }[activeTab]}
-          actions={activeTab === "main" ? (
-            <button
-              type="button"
-              className="sakina-window-titlebar__button"
-              aria-label="فتح الإعدادات"
-              title="الإعدادات"
-              data-action-label="الإعدادات"
-              onClick={() => setActiveTab("settings")}
-            >
-              <SettingsIcon />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="sakina-window-titlebar__button"
-              aria-label="العودة للرئيسية"
-              title="العودة للرئيسية"
-              data-action-label="العودة"
-              onClick={handleBackToMain}
-            >
-              <ArrowLeftIcon />
-            </button>
-          )}
-        />
 
       {/* ── Azkar Counter Overlay (full screen) ── */ }
       {showAzkarCounter && (
@@ -1149,6 +1163,7 @@ function AuthenticatedApp() {
       <div className="relative w-full min-h-screen">
         {/* TAB: MAIN (Prayer Screen) */}
         <div
+          ref={setHomeTopRowHost}
           className={
             `home-tab ${activeTab === "main" ? "block" : "hidden"}${activeTab === "main" && showAzkarCounter ? " invisible" : ""}`
           }
@@ -1166,32 +1181,11 @@ function AuthenticatedApp() {
             <div className="hero-bottom-fade z-[1]" aria-hidden="true" />
 
             <div className="relative z-[2] mx-auto w-full max-w-[960px] px-6 pb-7 pt-6">
-              <header
-                className="mb-8 flex items-center justify-between text-[#fff9f1] transition-all duration-300 ease-in-out"
-                style={{
-                  opacity: isScrolled ? 0 : 1,
-                  pointerEvents: isScrolled ? "none" : "auto",
-                  transform: isScrolled
-                    ? "translateY(-10px) scale(0.95)"
-                    : "translateY(0) scale(1)",
-                }}
-              >
-                <button
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-sm transition-colors hover:bg-white/20"
-                  aria-label="فتح الإعدادات"
-                  onClick={() => setActiveTab("settings")}
-                >
-                  <UserIdentityIcon user={currentUser} />
-                </button>
-                <div className="text-left">
-                  <p className="text-[10px] tracking-[0.24em] text-white/70">
-                    SAKINAH
-                  </p>
-                  <h1 className="text-[29px] font-display font-black leading-none">
-                    سَكِينَة
-                  </h1>
-                </div>
-              </header>
+              {IS_DESKTOP_RUNTIME && <div aria-hidden="true" className="h-11 mb-8" />}
+              {IS_DESKTOP_RUNTIME
+                ? (homeTopRowHost && showDesktopHomeRow && createPortal(homeHeader, homeTopRowHost))
+                : homeHeader}
+
 
               <div className="flex flex-col text-[#fff9f1]">
                 <div className="flex items-center justify-between">
@@ -1519,7 +1513,7 @@ function AuthenticatedApp() {
           {activeTab === "main" && !showAzkarCounter && isScrolled && <ProgressiveBlur />}
           {/* ── Fixed Floating Glassmorphic Header ── */}
           <AnimatePresence>
-            {isScrolled && (
+            {!IS_DESKTOP_RUNTIME && isScrolled && (
               <motion.div
                 initial={{ opacity: 0, y: -20, scale: 0.95 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -1594,8 +1588,6 @@ function AuthenticatedApp() {
         {(visitedTabs.has("sakeenah-ai") || activeTab === "sakeenah-ai") && (
           <div
             className={`relative min-h-screen w-full overflow-x-hidden overflow-y-auto ${activeTab === "sakeenah-ai" ? "block" : "hidden"}${activeTab === "sakeenah-ai" && showAzkarCounter ? " invisible" : ""}`}
-            data-scroll-container="true"
-            data-scroll-active={activeTab === "sakeenah-ai" ? "true" : "false"}
             data-clarity-mask="true"
             data-sakeenah-ai-surface="true"
           >
