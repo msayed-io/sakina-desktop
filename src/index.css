@@ -1674,8 +1674,16 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
    runtime-scoped: real phone layouts and the existing carousel stay intact. */
 [data-sakina-desktop-runtime="true"] .home-prayer-carousel {
   width: 100%;
-  max-width: 720px;
+  /* 800 = 720 of card + the room the shadow needs on both sides. */
+  max-width: 800px;
   margin-inline: auto;
+  /* A scroll port clips at its own edge. In the dark theme the card carries a
+     34px-blur ambient shadow, so a card flush against the port lost that shadow
+     in a straight cut — the "sharp line" seen on the left edge. The port now
+     keeps 40px of inner room on both sides and 14px above, which is more than
+     the shadow's reach, so it always fades out completely inside the port. */
+  padding: 14px 40px 0;
+  box-sizing: border-box;
 }
 [data-sakina-desktop-runtime="true"] .home-prayer-times-section {
   max-width: 760px;

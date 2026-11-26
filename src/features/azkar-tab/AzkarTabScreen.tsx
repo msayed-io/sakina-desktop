@@ -398,7 +398,7 @@ export default React.memo(function AzkarTabScreen({
             </div>
 
             <div className="satin">
-              <div className="fade" key={listAnimKey}>
+              <div className="fade" key={listAnimKey} data-collapsed={canCollapse && !expanded ? "true" : "false"}>
                 {shown.length > 0 ? (
                   shown.map(([cat, count]) => {
                     return (

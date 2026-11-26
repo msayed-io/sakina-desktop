@@ -235,7 +235,7 @@ export default function SettingsPage({
         {/* ── الموقع ──────────────────────────────────────────────── */}
         <section className="st-g" style={{ "--i": 1 } as React.CSSProperties}>
           <h3 className="st-h3">الموقع</h3>
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             <div className="st-row">
               <div className="st-ic">
                 <MapPin size={16} />
@@ -274,26 +274,27 @@ export default function SettingsPage({
                 />
               </div>
             </div>
+            {/* حالة فشل المنظومة المرجعية: نفس نمط الملاحظة، لا تصميم جديد.
+                داخل البطاقة كي تتساوى أبعاد بطاقات الصف الواحد بالضبط. */}
+            {locationError && (
+              <div className="st-note st-note-error" role="alert">
+                <p>{locationError}</p>
+                <button
+                  type="button"
+                  className="st-note-link"
+                  onClick={onOpenLocationSettings}
+                >
+                  فتح إعدادات التطبيق
+                </button>
+              </div>
+            )}
           </div>
-          {/* حالة فشل المنظومة المرجعية: نفس نمط الملاحظة، لا تصميم جديد. */}
-          {locationError && (
-            <div className="st-note st-note-error" role="alert">
-              <p>{locationError}</p>
-              <button
-                type="button"
-                className="st-note-link"
-                onClick={onOpenLocationSettings}
-              >
-                فتح إعدادات التطبيق
-              </button>
-            </div>
-          )}
         </section>
 
         {/* ── حساب المواقيت ───────────────────────────────────────── */}
         <section className="st-g" style={{ "--i": 2 } as React.CSSProperties}>
           <h3 className="st-h3">حساب المواقيت</h3>
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             <div className="st-row">
               <div className="st-ic">
                 <Sliders size={16} />
@@ -412,7 +413,7 @@ export default function SettingsPage({
         {/* ── منبهات القرآن ───────────────────────────────────────── */}
         <section className="st-g" style={{ "--i": 3 } as React.CSSProperties}>
           <h3 className="st-h3">منبهات القرآن</h3>
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             <div className={`st-row st-row-alarm ${isMulkReminderEnabled ? "st-on" : ""}`}>
               <div className="st-ic">
                 <Bell size={16} />
@@ -474,7 +475,7 @@ export default function SettingsPage({
         {/* ── الشاشة الرئيسية (الويدجت) ───────────────────────────── */}
         <section className="st-g" style={{ "--i": 4 } as React.CSSProperties}>
           <h3 className="st-h3">الشاشة الرئيسية</h3>
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             <div className="st-row">
               <div className="st-ic">
                 <Smartphone size={16} />
@@ -494,14 +495,15 @@ export default function SettingsPage({
                 </button>
               </div>
             </div>
+            {/* شرطية: تظهر فقط حين لا يدعم المشغّل الإضافة المباشرة فعلاً.
+                داخل البطاقة نفسها كي تبقى أبعادها كأبعاد شقيقاتها بالضبط. */}
+            {widgetState === "unsupported" && (
+              <p className="st-note">
+                مشغّل الشاشة الحالي لا يدعم الإضافة المباشرة، أضفه من قائمة
+                الويدجت في شاشتك الرئيسية.
+              </p>
+            )}
           </div>
-          {/* شرطية: تظهر فقط حين لا يدعم المشغّل الإضافة المباشرة فعلاً. */}
-          {widgetState === "unsupported" && (
-            <p className="st-note">
-              مشغّل الشاشة الحالي لا يدعم الإضافة المباشرة، أضفه من قائمة
-              الويدجت في شاشتك الرئيسية.
-            </p>
-          )}
         </section>
 
         {/* ── التذييل ─────────────────────────────────────────────── */}

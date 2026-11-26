@@ -50,7 +50,7 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
           {/* Accordion Buttons */}
           <div className="mt-4 flex flex-col gap-2">
             {/* Explanation Button */}
-            <div className="overflow-hidden rounded-xl border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40">
+            <div className="overflow-hidden rounded-[20px] border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40 dark:bg-white/[0.05]">
               <button
                 onClick={() => toggleSection("explanation")}
                 className="flex w-full items-center justify-between px-3 py-2.5 text-right transition-colors hover:bg-white/50"
@@ -95,7 +95,7 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
             </div>
 
             {/* Benefits Button */}
-            <div className="overflow-hidden rounded-xl border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40">
+            <div className="overflow-hidden rounded-[20px] border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40 dark:bg-white/[0.05]">
               <button
                 onClick={() => toggleSection("benefits")}
                 className="flex w-full items-center justify-between px-3 py-2.5 text-right transition-colors hover:bg-white/50"
@@ -142,7 +142,7 @@ export const HadithCard = React.memo(({ todayHadith }: HadithCardProps) => {
             </div>
 
             {/* Practical Action Button */}
-            <div className="overflow-hidden rounded-xl border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40">
+            <div className="overflow-hidden rounded-[20px] border border-[#e6dccf]/60 dark:border-[var(--sk-sep)]/60 bg-white/40 dark:bg-white/[0.05]">
               <button
                 onClick={() => toggleSection("action")}
                 className="flex w-full items-center justify-between px-3 py-2.5 text-right transition-colors hover:bg-white/50"

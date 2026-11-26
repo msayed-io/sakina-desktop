@@ -125,7 +125,7 @@
 .st-grp {
   /* المادة والحد والظل تأتي كلها من .cut-crystal-panel الحقيقي.
      هنا نصف القطر والقصّ فقط — لا لون واحد مكتوب بيد. */
-  border-radius: 22px;
+  border-radius: 26px;
   overflow: hidden;
   /* الطبقة الداخلية أعلى من أي زخرفة كي تستقبل النقر. */
   isolation: isolate;
@@ -135,13 +135,13 @@
   z-index: 1;
 }
 .st-grp .st-row:first-child {
-  border-radius: 22px 22px 0 0;
+  border-radius: 26px 26px 0 0;
 }
 .st-grp .st-row:last-child {
-  border-radius: 0 0 22px 22px;
+  border-radius: 0 0 26px 26px;
 }
 .st-grp .st-row:only-child {
-  border-radius: 22px;
+  border-radius: 26px;
 }
 
 /* ── الصف ─────────────────────────────────────────────────────────────── */
@@ -986,12 +986,22 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
-  align-items: start;
+  align-items: stretch;
   gap: 8px 20px;
   padding: 76px 24px calc(var(--sk-nav-h, 92px) + 28px + env(safe-area-inset-bottom, 0px));
 }
 [data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* A card is as tall as its neighbour and its content is centred inside, so a
+   one-row card (the widget) has the exact same dimensions as a two-row card. */
+[data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g > .st-grp {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 [data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g:first-child,
 [data-sakina-desktop-runtime="true"] .st-page-first > .st-scroll > .st-g:last-child {

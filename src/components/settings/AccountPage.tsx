@@ -115,7 +115,7 @@ export default function AccountPage({
 
         <section className="st-g" style={{ "--i": 1 } as React.CSSProperties}>
           <h3 className="st-h3">البيانات الشخصية</h3>
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             <label className="st-row">
               <div className="st-ic">
                 <UserRound size={16} />
@@ -154,7 +154,7 @@ export default function AccountPage({
 
         <section className="st-g" style={{ "--i": 2 } as React.CSSProperties}>
           <h3 className="st-h3">الأمان</h3>
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             <div
               className="st-row"
               role="button"

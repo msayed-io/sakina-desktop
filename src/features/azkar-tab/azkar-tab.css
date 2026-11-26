@@ -694,6 +694,9 @@ html[data-theme="light"] .azk .qf-specular-rim {
 [data-sakina-desktop-runtime="true"] .azk .sec[aria-labelledby="azk-dh"] {
   grid-area: journal;
   margin-top: 0;
+  /* Keep it exactly where it is, but centre it in the space it owns so the
+     gap above equals the gap below instead of dumping all of it underneath. */
+  align-self: center;
 }
 [data-sakina-desktop-runtime="true"] .azk .sec[aria-labelledby="azk-hh"] {
   grid-area: hisn;
@@ -711,5 +714,13 @@ html[data-theme="light"] .azk .qf-specular-rim {
   background: var(--sk-bg2);
 }
 [data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .row + .row::before {
+  display: none;
+}
+
+/* The Hisn grid is two columns; an odd number of chapters leaves one card alone
+   in the last row, so the left column looks short. While collapsed, the odd
+   tail card steps out — it returns to its exact place the moment the user asks
+   for the remaining chapters (data-collapsed flips to false). */
+[data-sakina-desktop-runtime="true"] .azk [aria-labelledby="azk-hh"] .fade[data-collapsed="true"] > .row:nth-child(odd):nth-last-child(1) {
   display: none;
 }

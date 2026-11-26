@@ -1090,7 +1090,7 @@ function AuthenticatedApp() {
       }}
     >
       <button
-        className="sakina-home-header__settings inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-white/10 backdrop-blur-sm transition-colors hover:bg-white/20"
+        className="sakina-home-header__settings cut-crystal-capsule sk-rim inline-flex h-10 w-10 items-center justify-center rounded-full shadow-md text-[var(--sk-label)] transition-transform active:scale-95"
         aria-label="فتح الإعدادات"
         onClick={() => setActiveTab("settings")}
       >

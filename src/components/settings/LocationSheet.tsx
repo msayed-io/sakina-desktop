@@ -112,7 +112,7 @@ export default function LocationSheet({
             </button>
           </div>
 
-          <div className="st-grp cut-crystal-panel">
+          <div className="st-grp cut-crystal-satin">
             {/* المفتاح: الوصف يتبدّل — عند التفعيل يظهر الموقع الحالي */}
             <div className="st-row">
               <div className="st-ic">
