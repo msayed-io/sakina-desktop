@@ -28,13 +28,9 @@ pub fn run() {
             use tauri_plugin_deep_link::DeepLinkExt;
 
             /* تسجيل المخطّط في ويندوز/لينكس عند أول تشغيل (HKCU — بلا صلاحيات
-               إدارية)، حتى يعرف النظام إلى أين يعيد `com.sakeenah.app://…`. */
-            #[cfg(any(windows, target_os = "linux"))]
-            {
-                if let Err(err) = app.deep_link().register_all() {
-                    eprintln!("deep-link register_all failed: {err}");
-                }
-            }
+               إدارية)، حتى يعرف النظام إلى أين يعيد `com.sakeenah.app://…`.
+               النتيجة تُكتب في auth.log لأن الفشل هنا لا يُرى في واجهة. */
+            auth::ensure_protocol_registered(app.handle());
 
             // رابط وصل قبل جاهزية الواجهة (تشغيل التطبيق من المتصفح).
             if let Ok(Some(urls)) = app.deep_link().get_current() {
@@ -57,6 +53,8 @@ pub fn run() {
             app_version,
             auth::oauth_pending_url,
             auth::open_external_url,
+            auth::auth_log,
+            auth::auth_diagnostics,
             hadith::hadith_is_downloaded,
             hadith::hadith_delete_book,
             hadith::hadith_download_book,

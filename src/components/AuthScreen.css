@@ -124,14 +124,6 @@ html[data-theme="dark"] .sa-back {
   }
 }
 
-/* شريط السحب العام (fixed z-30، يُرسم في نهاية body) يقع فوق صف المصادقة
-   لأن .sa-screen سياق طبقات معزول (isolation: isolate لازمة لنقاط الخلفية
-   ذات z-index:-1). فكان الشريط يبتلع كل نقرة على كبسولة الرجوع/الخروج.
-   الحل: يُعطَّل الشريط على سطح المصادقة فقط، ويُنقل سحب النافذة إلى الصف
-   نفسه عبر data-tauri-drag-region (النقر على الأزرار لا يتأثر). */
-html:has(.sakinah-auth) .sakina-window-titlebar {
-  pointer-events: none;
-}
 .sa-top {
   display: flex;
   justify-content: space-between;
@@ -436,3 +428,17 @@ html:not([data-theme="dark"]) .sa-av {
 }
 [data-sakina-desktop-runtime="true"] .sakinah-auth .sa-cap,
 [data-sakina-desktop-runtime="true"] .sakinah-auth .sa-back { pointer-events: auto; }
+
+/* سطر التشخيص التقني: يظهر فقط حين يكون نص الخطأ بالإنجليزية (خطأ غير معروف
+   السبب) حتى لا يبقى الفشل بلا دليل. صغير وخافت كي لا يزاحم التصميم. */
+.sa-tech {
+  margin: 6px auto 0;
+  max-width: 300px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--sk-label2);
+  opacity: 0.75;
+  word-break: break-word;
+}

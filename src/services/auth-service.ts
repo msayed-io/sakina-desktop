@@ -42,76 +42,199 @@ export function ensureAuthConfigured(): void {
 
 const OAUTH_EVENT = "sakina://oauth-callback";
 const OAUTH_WAIT_MS = 300_000;
+/** لا نقبل رابط عودة أقدم من هذا (يمنع استهلاك رمز قديم من محاولة سابقة). */
+const PENDING_MAX_AGE_MS = 120_000;
+/** مهلة إضافية قبل أن نستشير الرابط المعلّق بعد بدء الاستماع. */
+const PENDING_GRACE_MS = 4_000;
+
+/** سجل تشخيص حقيقي على القرص (ملف auth.log في مجلد بيانات التطبيق). */
+function authLog(message: string): void {
+  if (!isDesktopRuntime()) return;
+  void invoke("auth_log", { message }).catch(() => undefined);
+}
+
+function describeAuthError(error: unknown): string {
+  if (!error || typeof error !== "object") return String(error ?? "خطأ غير معروف");
+  const e = error as { name?: string; message?: string; status?: number; code?: string };
+  const parts = [e.name, e.message, e.status ? `status=${e.status}` : "", e.code ? `code=${e.code}` : ""];
+  return parts.filter(Boolean).join(" | ") || "خطأ غير معروف";
+}
+
+/* ── مفتاح PKCE: نلتقطه بعد توليد رابط التفويض ونعيده إن اختفى ─────────────
+   supabase-js يخزّنه تحت `<storageKey>-flow-<id>-code-verifier` ونسخة قديمة
+   تحت `<storageKey>-code-verifier`. التقاطه في الذاكرة يجعل الاستبدال لا يعتمد
+   على بقاء التخزين سليمًا بين فتح المتصفح والعودة منه. */
+type VerifierSnapshot = { key: string; value: string };
+
+function snapshotPkceVerifier(flowId: string | null): VerifierSnapshot | null {
+  try {
+    const storage = window.localStorage;
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i += 1) {
+      const key = storage.key(i);
+      if (key && key.endsWith("-code-verifier")) keys.push(key);
+    }
+    if (!keys.length) return null;
+    const slot = flowId ? keys.find((key) => key.endsWith(`-flow-${flowId}-code-verifier`)) : undefined;
+    const legacy = keys.find((key) => key.endsWith("-auth-token-code-verifier"));
+    const key = slot ?? legacy ?? keys[0];
+    const value = storage.getItem(key);
+    return value ? { key, value } : null;
+  } catch {
+    return null;
+  }
+}
+
+function restorePkceVerifier(snapshot: VerifierSnapshot | null): void {
+  if (!snapshot) return;
+  try {
+    const storage = window.localStorage;
+    if (storage.getItem(snapshot.key) === null) {
+      storage.setItem(snapshot.key, snapshot.value);
+      authLog("pkce: restored verifier");
+    }
+  } catch {
+    /* التخزين غير متاح — سيظهر الخطأ الحقيقي من الاستبدال */
+  }
+}
 
 async function waitForNativeCallback(): Promise<string> {
+  /* قناتان متوازيتان لنفس الحدث:
+     (١) حدث Tauri لحظي، (٢) استقصاء الرابط المعلّق من الطبقة الأصلية كل ١.٥ ثانية.
+     الاعتماد على الأحداث وحدها يجعل أي خلل في قناة الأحداث فشلًا صامتًا كاملًا،
+     والاستقصاء يضمن الوصول ما دام الرابط وصل إلى التطبيق فعلًا. */
   return await new Promise<string>((resolve, reject) => {
     let dispose: (() => void) | undefined;
     let settled = false;
+    let poll = 0;
+    let startedAt = 0;
+    const stopPolling = () => {
+      if (poll) window.clearInterval(poll);
+      poll = 0;
+    };
     const finish = (fn: () => void) => {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
+      stopPolling();
       dispose?.();
       fn();
     };
+
     const timer = window.setTimeout(() => {
-      finish(() =>
-        reject(
-          new Error(
-            "لم يعد التطبيق من المتصفح. تأكد من إتمام تسجيل الدخول في المتصفح، ومن أن العنوان com.sakeenah.app://auth/callback مسموح في Supabase.",
-          ),
-        ),
-      );
+      void invoke<{ protocolRegistered?: boolean }>("auth_diagnostics")
+        .then((state) => state?.protocolRegistered)
+        .catch(() => undefined)
+        .then((registered) => {
+          authLog(`timeout after ${Math.round((Date.now() - startedAt) / 1000)}s: protocolRegistered=${String(registered)}`);
+          finish(() =>
+            reject(
+              new Error(
+                registered === false
+                  ? "لم يصل التطبيق أي إشارة عودة من المتصفح، ومخطّط com.sakeenah.app غير مسجَّل في ويندوز. أعد تشغيل التطبيق ثم حاول."
+                  : "لم يصل التطبيق أي إشارة عودة من المتصفح. تأكد من إتمام تسجيل الدخول في المتصفح ثم حاول مرة أخرى.",
+              ),
+            ),
+          );
+        });
     }, OAUTH_WAIT_MS);
 
     void listen<string>(OAUTH_EVENT, (event) => {
       if (typeof event.payload === "string" && event.payload) {
+        authLog("callback via event");
         finish(() => resolve(event.payload));
       }
     })
       .then((unlisten) => {
         dispose = unlisten;
-        // إن وصل الرابط بين فحص `oauth_pending_url` وهنا.
-        void invoke<string | null>("oauth_pending_url")
-          .then((late) => {
-            if (late) finish(() => resolve(late));
-          })
-          .catch(() => undefined);
       })
-      .catch((err) => finish(() => reject(err)));
+      .catch((err) => {
+        // لا نُسقط المحاولة بسبب قناة الأحداث: الاستقصاء يكفي.
+        authLog(`listen failed: ${describeAuthError(err)}`);
+      });
+
+    startedAt = Date.now();
+    poll = window.setInterval(() => {
+      if (settled) {
+        stopPolling();
+        return;
+      }
+      void invoke<string | null>("oauth_pending_url", { maxAgeMs: OAUTH_WAIT_MS })
+        .then((pending) => {
+          if (pending) {
+            authLog("callback via polling");
+            finish(() => resolve(pending));
+          }
+        })
+        .catch(() => undefined);
+    }, 1500);
   });
 }
 
 /** إكمال الجلسة من رابط العودة: رمز PKCE، أو رموز ضمن الـfragment. */
-async function completeSessionFromCallback(supabase: SupabaseClient, callbackUrl: string): Promise<void> {
+async function completeSessionFromCallback(
+  supabase: SupabaseClient,
+  callbackUrl: string,
+  verifier: VerifierSnapshot | null,
+  flowId: string | null,
+): Promise<void> {
   const url = new URL(callbackUrl);
   const code = url.searchParams.get("code");
+
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) throw error;
+    restorePkceVerifier(verifier);
+    const attempt = async () =>
+      await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
+    let result = await attempt();
+    const missingVerifier =
+      result.error &&
+      (/code verifier/i.test(result.error.message ?? "") ||
+        result.error.name === "AuthPKCECodeVerifierMissingError");
+    if (missingVerifier) {
+      // محاولة ثانية بعد إعادة المفتاح من الذاكرة.
+      restorePkceVerifier(verifier);
+      result = await attempt();
+    }
+    if (result.error) {
+      const described = describeAuthError(result.error);
+      authLog(`exchange failed: ${described}`);
+      throw new Error(`تعذر استبدال رمز الدخول بجلسة (${described}).`);
+    }
+    authLog("exchange ok");
     return;
   }
+
   const params = new URLSearchParams(url.hash.replace(/^#/, ""));
   const accessToken = params.get("access_token");
   const refreshToken = params.get("refresh_token");
   if (accessToken && refreshToken) {
     const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-    if (error) throw error;
+    if (error) {
+      authLog(`setSession failed: ${describeAuthError(error)}`);
+      throw error;
+    }
+    authLog("setSession ok");
     return;
   }
+
   const authError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
-  throw new Error(authError ? decodeURIComponent(authError) : "لم يصل رمز الدخول من Google.");
+  const described = authError ? decodeURIComponent(authError) : "لا يوجد رمز ولا رموز في رابط العودة";
+  authLog(`callback without code: ${described}`);
+  throw new Error(`وصل رابط العودة بلا رمز دخول (${described}).`);
 }
 
 /**
  * إن كان التطبيق قد أُقلع من رابط العودة (المستخدم أكمل الدخول في المتصفح بينما
- * كان التطبيق مغلقًا) نكمل الجلسة فور فتح شاشة الدخول بدل تعليقها.
+ * كان التطبيق مغلقًا) نكمل الجلسة فور الجاهزية بدل تعليقها.
  */
 export async function resumePendingOAuth(): Promise<boolean> {
   if (!isDesktopRuntime() || !isSupabaseConfigured()) return false;
-  const pending = await invoke<string | null>("oauth_pending_url").catch(() => null);
+  const pending = await invoke<string | null>("oauth_pending_url", { maxAgeMs: PENDING_MAX_AGE_MS }).catch(
+    () => null,
+  );
   if (!pending) return false;
-  await completeSessionFromCallback(getSupabaseClient(), pending);
+  authLog("boot: completing pending callback");
+  await completeSessionFromCallback(getSupabaseClient(), pending, null, null);
   return true;
 }
 
@@ -131,11 +254,18 @@ export async function signInWithGoogle(): Promise<void> {
     if (error) throw error;
     if (!data.url) throw new Error("تعذر تهيئة رابط الدخول.");
 
+    const flowId = (data as { flowId?: string | null }).flowId ?? null;
+    const verifier = snapshotPkceVerifier(flowId);
+    authLog(`oauth start: flowId=${flowId ?? "none"} verifier=${verifier ? "captured" : "MISSING"}`);
+
     // نبدأ الاستماع قبل فتح المتصفح حتى لا يضيع رابط سريع.
     const waiting = waitForNativeCallback();
     await invoke("open_external_url", { url: data.url });
+    authLog("browser opened");
+
     const callbackUrl = await waiting;
-    await completeSessionFromCallback(supabase, callbackUrl);
+    authLog(`callback received: ${callbackUrl.replace(/([?&#](?:code|access_token)=)[^&]+/g, "$1***")}`);
+    await completeSessionFromCallback(supabase, callbackUrl, verifier, flowId);
     return;
   }
 

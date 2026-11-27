@@ -18,6 +18,10 @@ interface AuthScreenProps {
 function authErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
   const normalized = message.toLowerCase();
+  if (!message) return "تعذر إتمام العملية الآن. حاول مرة أخرى.";
+  /* رسائل مسار سطح المكتب تُصاغ بالعربية وتحتوي السبب الحقيقي — تُعرض كما هي
+     بدل تحويلها إلى جملة عامة تُخفي التشخيص. */
+  if (/[\u0600-\u06FF]/.test(message)) return message;
   if (normalized.includes("invalid login credentials")) return "تعذر تسجيل الدخول. حاول مرة أخرى.";
   if (normalized.includes("rate limit")) return "تم تجاوز عدد المحاولات المسموح بها مؤقتًا. حاول بعد قليل.";
   if (normalized.includes("supabase")) return "إعداد المصادقة غير مكتمل. راجع إعدادات الاتصال ثم حاول مرة أخرى.";
@@ -192,6 +196,9 @@ export default function AuthScreen({
 }: AuthScreenProps) {
   const [legalView, setLegalView] = useState<LegalView | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  /* سطر تشخيص صغير يظهر فقط عندما تكون الرسالة العامة قد أخفت السبب: بلا هذا
+     السطر يبقى أي فشل في مسار الدخول بلا دليل. */
+  const [techDetail, setTechDetail] = useState("");
   const [error, setError] = useState("");
   const chatRef = useRef<HTMLDivElement | null>(null);
   useChatDemo(chatRef);
@@ -206,11 +213,14 @@ export default function AuthScreen({
   const handleGoogle = async () => {
     setGoogleLoading(true);
     setError("");
+    setTechDetail("");
     onClearNativeCallbackError?.();
     try {
       await signInWithGoogle();
     } catch (authError) {
+      const raw = authError instanceof Error ? authError.message : String(authError ?? "");
       setError(authErrorMessage(authError));
+      setTechDetail(/[\u0600-\u06FF]/.test(raw) ? "" : raw.slice(0, 160));
       setGoogleLoading(false);
     }
   };
@@ -253,6 +263,11 @@ export default function AuthScreen({
                 className="mt-4 w-full max-w-[300px] rounded-2xl border border-[var(--sk-danger-soft)]/40 bg-[var(--sk-danger-soft)]/10 px-4 py-2 text-center text-[11px] font-bold leading-5 text-[var(--sk-danger-soft)]"
               >
                 {error}
+              </p>
+            )}
+            {techDetail && (
+              <p className="sa-tech" dir="ltr" role="note">
+                {techDetail}
               </p>
             )}
 
