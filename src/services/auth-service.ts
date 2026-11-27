@@ -44,10 +44,6 @@ const OAUTH_EVENT = "sakina://oauth-callback";
 const OAUTH_WAIT_MS = 300_000;
 
 async function waitForNativeCallback(): Promise<string> {
-  // رابط وصل قبل أن يبدأ المستمع (مثلاً أُعيد تشغيل التطبيق من المتصفح).
-  const pending = await invoke<string | null>("oauth_pending_url").catch(() => null);
-  if (pending) return pending;
-
   return await new Promise<string>((resolve, reject) => {
     let dispose: (() => void) | undefined;
     let settled = false;
@@ -105,6 +101,18 @@ async function completeSessionFromCallback(supabase: SupabaseClient, callbackUrl
   }
   const authError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
   throw new Error(authError ? decodeURIComponent(authError) : "لم يصل رمز الدخول من Google.");
+}
+
+/**
+ * إن كان التطبيق قد أُقلع من رابط العودة (المستخدم أكمل الدخول في المتصفح بينما
+ * كان التطبيق مغلقًا) نكمل الجلسة فور فتح شاشة الدخول بدل تعليقها.
+ */
+export async function resumePendingOAuth(): Promise<boolean> {
+  if (!isDesktopRuntime() || !isSupabaseConfigured()) return false;
+  const pending = await invoke<string | null>("oauth_pending_url").catch(() => null);
+  if (!pending) return false;
+  await completeSessionFromCallback(getSupabaseClient(), pending);
+  return true;
 }
 
 export async function signInWithGoogle(): Promise<void> {

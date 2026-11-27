@@ -21,6 +21,7 @@ import type { AuthUser } from "@/services/auth-service";
 import {
   getCurrentSession,
   handleAuthCallback,
+  resumePendingOAuth,
   subscribeToAuthState,
   signOut,
 } from "@/services/auth-service";
@@ -304,6 +305,12 @@ function AuthenticatedApp() {
   const hijriOpening = useRef(false);
 
   useEffect(() => { void preloadHijriHero(); }, []);
+  /* التطبيق أُقلع من رابط عودة (المستخدم أكمل الدخول في المتصفح والتطبيق مغلق)
+     ⇒ نُكمل الجلسة مرة واحدة عند الجاهزية بدل تعليقها في الرابط. */
+  useEffect(() => {
+    if (!isAuthReady) return;
+    void resumePendingOAuth().catch(() => undefined);
+  }, [isAuthReady]);
   useEffect(() => {
     const onHistoryChange = (event: PopStateEvent) => setShowHijriMonth(Boolean(event.state?.sakinahHijriMonth));
     window.addEventListener("popstate", onHistoryChange);
