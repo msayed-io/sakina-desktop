@@ -40,6 +40,15 @@ function Boot() {
   const [isSplashComplete, setIsSplashComplete] = useState(false);
   useDarkRims();
 
+  /* عَلَم سطح المكتب يجب أن يسكن <html> لا حاوية React وحدها: النوافذ
+     المعلّقة (createPortal) تُركَّب في body خارج تلك الحاوية، فكانت كل قواعد
+     التخطيط المكتبية (صفوف الكبسولات ومواضعها) لا تصل إليها — ومنها زر الرجوع
+     في صفحة تنزيل المصحف الذي كان يقع تحت كبسولة أزرار النافذة. */
+  useEffect(() => {
+    if (!isTauriRuntime) return;
+    document.documentElement.setAttribute("data-sakina-desktop-runtime", "true");
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     void appModulePromise.then(() => {

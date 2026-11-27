@@ -28,9 +28,12 @@ interface Props {
   onBack?: () => void;
   onHideNavChange?: (hide: boolean) => void;
   isActive?: boolean;
+  /* كبسولة تسجيل الخروج داخل صفحات القرآن (تظهر لمن لديه جلسة فقط). */
+  hasUser?: boolean;
+  onSignOut?: () => void;
 }
 
-const QuranTabScreen = React.memo(function QuranTabScreen({ onBack, onHideNavChange, isActive = true }: Props) {
+const QuranTabScreen = React.memo(function QuranTabScreen({ onBack, onHideNavChange, isActive = true, hasUser = false, onSignOut }: Props) {
   // Master Mode: "listening" (audio, broadcast, reciters) or "reading" (gate layout)
   const [quranMode, setQuranMode] = useState<"listening" | "reading">("listening");
 
@@ -678,6 +681,8 @@ const QuranTabScreen = React.memo(function QuranTabScreen({ onBack, onHideNavCha
             <QuranDownloadScreen
               onClose={() => setQuranMode("listening")}
               onDownloaded={() => setIsQuranDownloaded(true)}
+              showLogout={hasUser}
+              onSignOut={onSignOut}
             />
           ) : (
             <QuranReadingGatewayScreen

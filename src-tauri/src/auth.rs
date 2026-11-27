@@ -1,108 +1,88 @@
-//! مصادقة سطح المكتب — نافذة OAuth داخلية + التقاط رمز الرجوع.
+//! مصادقة سطح المكتب — الدخول عبر **متصفح النظام** ثم عودة عبر deep link.
 //!
-//! لماذا: `signInWithOAuth` في المتصفح يعيد التوجيه إلى
-//! `<origin>/auth/callback`، وأصل التطبيق على ويندوز هو `http://tauri.localhost`
-//! الذي لا يخدم هذا المسار ⇒ كان الدخول ينتهي بصفحة ميتة ولا تُنشأ جلسة.
+//! لماذا: نافذة WebView داخلية لا تشارك كوكيز المستخدم ولا جلسات Google، وجوجل
+//! ترفض المتصفحات المضمّنة (`disallowed_useragent`) ⇒ كان المستخدم يُجبَر على
+//! كتابة حسابه من جديد داخل نافذة فارغة، ثم تفشل العودة.
 //!
-//! الحل: يحصل الويب على رابط التفويض من Supabase دون إعادة توجيه
-//! (`skipBrowserRedirect`)، ثم يُفتح هنا في نافذة/WebView خاصة. أي انتقال إلى
-//! `redirect_uri` (المُسجَّل مسبقاً في Supabase للتطبيق: `com.sakeenah.app://auth/callback`)
-//! يُلتقط ويُعاد نصّه إلى الواجهة، وهناك يُستبدل الرمز بجلسة
-//! (`exchangeCodeForSession`) مع نفس code_verifier الذي خزّنه Supabase في الواجهة.
-//! لا تُضاف أي مفاتيح أو إعدادات جديدة على الخادم.
+//! الآن: يُفتح رابط التفويض في المتصفح الافتراضي (Chrome/Edge) حيث حسابات
+//! المستخدم جاهزة، ويعود التطبيق عبر المخطّط `com.sakeenah.app://auth/callback`
+//! — وهو **نفس** العنوان المسجَّل مسبقًا في Supabase لتطبيق أندرويد، فلا حاجة
+//! لأي مفتاح أو إعداد جديد على الخادم.
+//!
+//! المخطّط يُسجَّل في ويندوز عند أول تشغيل (`register_all`، في HKCU بلا صلاحيات
+//! إدارية)، و`single-instance` يسلّم الرابط للنسخة العاملة بدل فتح نسخة ثانية.
 
-use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager};
 
-const OAUTH_WINDOW: &str = "sakina-oauth";
-const OPEN_TIMEOUT: Duration = Duration::from_secs(20);
-const WAIT_TIMEOUT: Duration = Duration::from_secs(300);
+/// الحدث الذي تنتظره الواجهة.
+pub const OAUTH_EVENT: &str = "sakina://oauth-callback";
+/// بادئة المخطّط المسجَّل في Supabase.
+pub const AUTH_SCHEME: &str = "com.sakeenah.app://";
 
-#[tauri::command(rename_all = "camelCase")]
-pub async fn oauth_sign_in(
-    app: AppHandle,
-    url: String,
-    redirect_uri: String,
-) -> Result<String, String> {
-    if url.trim().is_empty() {
-        return Err("رابط الدخول غير صالح.".to_string());
+/// آخر رابط وصل — يُسلَّم مرة واحدة للواجهة (حتى لو وصل قبل جاهزية المستمع).
+static PENDING: Mutex<Option<String>> = Mutex::new(None);
+
+/// تستدعيها الواجهة في بداية الانتظار: تُرجع أي رابط وصل قبل تسجيل المستمع.
+#[tauri::command]
+pub fn oauth_pending_url() -> Option<String> {
+    PENDING.lock().ok().and_then(|mut slot| slot.take())
+}
+
+/// استلام رابط العودة من أي مصدر (مخطّط النظام، أو argv لنسخة ثانية).
+pub fn handle_auth_url(app: &AppHandle, raw: &str) {
+    if !raw.starts_with(AUTH_SCHEME) {
+        return;
     }
-    if redirect_uri.trim().is_empty() {
-        return Err("عنوان العودة غير صالح.".to_string());
+    if let Ok(mut slot) = PENDING.lock() {
+        *slot = Some(raw.to_string());
     }
-    let target = url
-        .trim()
-        .parse::<tauri::Url>()
-        .map_err(|_| "رابط الدخول غير صالح.".to_string())?;
+    let _ = app.emit(OAUTH_EVENT, raw.to_string());
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
 
-    // نافذة سابقة معلّقة؟ أزلها حتى لا تتكدّس.
-    if let Some(previous) = app.get_webview_window(OAUTH_WINDOW) {
-        let _ = previous.close();
+/// فتح رابط التفويض في المتصفح الافتراضي للنظام.
+///
+/// لا نستخدم `cmd /C start` لأن `&` في استعلام الرابط محرف خاص في cmd؛
+/// `rundll32 url.dll,FileProtocolHandler` يستقبل الرابط كوسيط عادي ويفتح
+/// المتصفح الافتراضي عبر ارتباط النظام.
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("رابط غير صالح.".to_string());
     }
 
-    let captured: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
-    let sink = captured.clone();
-    let prefix = redirect_uri.trim().to_string();
-    let app_for_build = app.clone();
-    let (ready_tx, ready_rx) = std::sync::mpsc::channel::<Result<(), String>>();
-
-    app.run_on_main_thread(move || {
-        let built = WebviewWindowBuilder::new(&app_for_build, OAUTH_WINDOW, WebviewUrl::External(target))
-            .title("تسجيل الدخول — سَكِينَة")
-            .inner_size(520.0, 700.0)
-            .min_inner_size(420.0, 560.0)
-            .center()
-            .on_navigation(move |candidate| {
-                if candidate.as_str().starts_with(&prefix) {
-                    if let Ok(mut slot) = sink.lock() {
-                        if slot.is_none() {
-                            *slot = Some(candidate.to_string());
-                        }
-                    }
-                    // إيقاف الانتقال: الرمز التُقط، والمضيف لا يجب أن يُحمَّل.
-                    return false;
-                }
-                true
-            })
-            .build()
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32.exe")
+            .arg("url.dll,FileProtocolHandler")
+            .arg(trimmed)
+            .spawn()
             .map(|_| ())
-            .map_err(|e| format!("تعذر فتح نافذة الدخول: {e}"));
-        let _ = ready_tx.send(built);
-    })
-    .map_err(|e| format!("تعذر تهيئة نافذة الدخول: {e}"))?;
+            .map_err(|e| format!("تعذر فتح المتصفح: {e}"))
+    }
 
-    ready_rx
-        .recv_timeout(OPEN_TIMEOUT)
-        .map_err(|_| "تعذر فتح نافذة الدخول.".to_string())??;
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("تعذر فتح المتصفح: {e}"))
+    }
 
-    let waiter = {
-        let app = app.clone();
-        tauri::async_runtime::spawn_blocking(move || {
-            let deadline = Instant::now() + WAIT_TIMEOUT;
-            loop {
-                if let Ok(slot) = captured.lock() {
-                    if let Some(value) = slot.clone() {
-                        drop(slot);
-                        if let Some(window) = app.get_webview_window(OAUTH_WINDOW) {
-                            let _ = window.close();
-                        }
-                        return Ok(value);
-                    }
-                }
-                if Instant::now() >= deadline {
-                    if let Some(window) = app.get_webview_window(OAUTH_WINDOW) {
-                        let _ = window.close();
-                    }
-                    return Err("انتهت مهلة تسجيل الدخول.".to_string());
-                }
-                std::thread::sleep(Duration::from_millis(120));
-            }
-        })
-    };
-
-    waiter
-        .await
-        .map_err(|e| format!("تعذر إكمال تسجيل الدخول: {e}"))?
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("تعذر فتح المتصفح: {e}"))
+    }
 }

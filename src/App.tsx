@@ -1579,6 +1579,8 @@ function AuthenticatedApp() {
                 isActive={activeTab === "quran" && !showAzkarCounter}
                 onBack={handleBackToMain}
                 onHideNavChange={setQuranHideNav}
+                hasUser={!!currentUser}
+                onSignOut={handleSignOut}
               />
             </div>
           </Suspense>

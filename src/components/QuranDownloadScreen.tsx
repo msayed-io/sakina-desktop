@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { ChevronRight, Download } from "lucide-react";
+import { ChevronRight, Download, LogOut } from "lucide-react";
 import { QuranOfflineService } from "@/services/QuranOfflineService";
 import { QcfFontStorage } from "@/services/QcfFontStorage";
 import { prefetchAllQcfFonts } from "@/hooks/useQcfFont";
@@ -10,6 +10,9 @@ import { publicAssetUrl } from "@/utils/publicAssetUrl";
 interface Props {
   onClose: () => void;
   onDownloaded: () => void;
+  /* تسجيل الخروج يظهر فقط لمن لديه جلسة، وبنفس كبسولات التطبيق. */
+  showLogout?: boolean;
+  onSignOut?: () => void;
 }
 
 function getDownloadStage(progress: number, rawStatus: string): string {
@@ -26,7 +29,7 @@ function getDownloadStage(progress: number, rawStatus: string): string {
   return "جاري تنزيل المصحف";
 }
 
-export default function QuranDownloadScreen({ onClose, onDownloaded }: Props) {
+export default function QuranDownloadScreen({ onClose, onDownloaded, showLogout = false, onSignOut }: Props) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [statusText, setStatusText] = useState("");
@@ -85,7 +88,21 @@ export default function QuranDownloadScreen({ onClose, onDownloaded }: Props) {
       exit={{ opacity: 0 }}
       className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col items-center overflow-hidden bg-[var(--sk-bg)] font-sans text-[var(--sk-label)]"
       dir="rtl"
+      data-tauri-drag-region=""
     >
+      {/* كبسولة تسجيل الخروج على يمين الصف — بنفس مادة كبسولات التطبيق. */}
+      {showLogout && onSignOut && (
+        <button
+          type="button"
+          onClick={() => void onSignOut()}
+          aria-label="تسجيل الخروج"
+          className="desktop-capsule-right z-[60] cut-crystal-capsule sk-rim flex h-10 items-center gap-2 px-4 text-[var(--sk-label)] shadow-md transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b88a4f]/45 dark:focus-visible:ring-[var(--sk-accent)]/45"
+        >
+          <LogOut size={16} aria-hidden="true" />
+          <span className="text-[13px] font-bold">خروج</span>
+        </button>
+      )}
+
       <button
         onClick={onClose}
         aria-label="رجوع"
@@ -94,7 +111,7 @@ export default function QuranDownloadScreen({ onClose, onDownloaded }: Props) {
         <ChevronRight size={20} strokeWidth={1.8} />
       </button>
 
-      <main className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center px-5 pb-24 pt-20">
+      <main data-tauri-drag-region="" className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-center px-5 pb-24 pt-20">
         <div className="relative mb-7 flex h-[min(58vw,280px)] w-[min(58vw,280px)] max-w-[280px] items-center justify-center">
           {isDownloading && (
             <svg

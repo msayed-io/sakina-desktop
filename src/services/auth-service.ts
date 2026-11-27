@@ -1,5 +1,6 @@
-import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
+import type { AuthChangeEvent, Session, SupabaseClient, User } from "@supabase/supabase-js";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase-client";
 
 /** غلاف Tauri: سطح المكتب الحقيقي (وليس معاينة المتصفح). */
@@ -34,13 +35,82 @@ export function ensureAuthConfigured(): void {
   }
 }
 
+/* ── الدخول عبر متصفح النظام (سطح المكتب) ───────────────────────────────
+   WebView داخل التطبيق لا يملك كوكيز المستخدم، وجوجل ترفض المتصفحات المضمّنة.
+   لذلك: نفتح رابط التفويض في Chrome/Edge، ويعود التطبيق عبر المخطّط
+   com.sakeenah.app://auth/callback (نفس المسجَّل في Supabase لأندرويد). */
+
+const OAUTH_EVENT = "sakina://oauth-callback";
+const OAUTH_WAIT_MS = 300_000;
+
+async function waitForNativeCallback(): Promise<string> {
+  // رابط وصل قبل أن يبدأ المستمع (مثلاً أُعيد تشغيل التطبيق من المتصفح).
+  const pending = await invoke<string | null>("oauth_pending_url").catch(() => null);
+  if (pending) return pending;
+
+  return await new Promise<string>((resolve, reject) => {
+    let dispose: (() => void) | undefined;
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      dispose?.();
+      fn();
+    };
+    const timer = window.setTimeout(() => {
+      finish(() =>
+        reject(
+          new Error(
+            "لم يعد التطبيق من المتصفح. تأكد من إتمام تسجيل الدخول في المتصفح، ومن أن العنوان com.sakeenah.app://auth/callback مسموح في Supabase.",
+          ),
+        ),
+      );
+    }, OAUTH_WAIT_MS);
+
+    void listen<string>(OAUTH_EVENT, (event) => {
+      if (typeof event.payload === "string" && event.payload) {
+        finish(() => resolve(event.payload));
+      }
+    })
+      .then((unlisten) => {
+        dispose = unlisten;
+        // إن وصل الرابط بين فحص `oauth_pending_url` وهنا.
+        void invoke<string | null>("oauth_pending_url")
+          .then((late) => {
+            if (late) finish(() => resolve(late));
+          })
+          .catch(() => undefined);
+      })
+      .catch((err) => finish(() => reject(err)));
+  });
+}
+
+/** إكمال الجلسة من رابط العودة: رمز PKCE، أو رموز ضمن الـfragment. */
+async function completeSessionFromCallback(supabase: SupabaseClient, callbackUrl: string): Promise<void> {
+  const url = new URL(callbackUrl);
+  const code = url.searchParams.get("code");
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    return;
+  }
+  const params = new URLSearchParams(url.hash.replace(/^#/, ""));
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (error) throw error;
+    return;
+  }
+  const authError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
+  throw new Error(authError ? decodeURIComponent(authError) : "لم يصل رمز الدخول من Google.");
+}
+
 export async function signInWithGoogle(): Promise<void> {
   ensureAuthConfigured();
   const supabase = getSupabaseClient();
 
-  /* سطح المكتب (Tauri): لا نسمح للـWebView بالتنقّل إلى Google ثم الفشل في
-     العودة. نأخذ رابط التفويض، ونلتقط رمز العودة داخل نافذة أصلية، ثم نستبدله
-     بجلسة هنا (نفس PKCE verifier المخزَّن في هذه الواجهة). */
   if (isDesktopRuntime()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -53,14 +123,11 @@ export async function signInWithGoogle(): Promise<void> {
     if (error) throw error;
     if (!data.url) throw new Error("تعذر تهيئة رابط الدخول.");
 
-    const callbackUrl = await invoke<string>("oauth_sign_in", {
-      url: data.url,
-      redirectUri: NATIVE_AUTH_REDIRECT_URI,
-    });
-    const code = new URL(callbackUrl).searchParams.get("code");
-    if (!code) throw new Error("لم يصل رمز الدخول من Google.");
-    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-    if (exchangeError) throw exchangeError;
+    // نبدأ الاستماع قبل فتح المتصفح حتى لا يضيع رابط سريع.
+    const waiting = waitForNativeCallback();
+    await invoke("open_external_url", { url: data.url });
+    const callbackUrl = await waiting;
+    await completeSessionFromCallback(supabase, callbackUrl);
     return;
   }
 

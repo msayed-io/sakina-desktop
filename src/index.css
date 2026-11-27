@@ -530,6 +530,13 @@ html.sk-lowpower .liquid-glass-button {
   left: var(--capsule-rail-left);
 }
 
+/* النظير الأيمن: كبسولة الصفحة على اليمين (مثل زر الخروج في صفحات القرآن). */
+.desktop-capsule-right {
+  position: fixed;
+  top: var(--capsule-rail-top);
+  right: var(--capsule-rail-side);
+}
+
 [data-sakina-desktop-runtime="true"] .capsule-row-item {
   top: calc(var(--desktop-topbar-top) + (var(--desktop-topbar-height) - 36px) / 2) !important;
 }

@@ -222,7 +222,7 @@ export default function AuthScreen({
   return (
     <div className="sakinah-auth">
       <main className="sa-screen" dir="rtl" aria-label="تسجيل الدخول إلى سكينة">
-        <header className="sa-top" data-tauri-drag-region>
+        <header className="sa-top">
           <div className="sa-cap sa-brand sk-rim">
             <b>سَكِينَة</b>
             <i>AI</i>
@@ -266,7 +266,7 @@ export default function AuthScreen({
             >
               <GoogleIcon />
               <span className="sa-lbl" aria-live="polite">
-                {googleLoading ? "جارٍ الاتصال بـ Google…" : "المتابعة باستخدام Google"}
+                {googleLoading ? "أكمل الدخول في المتصفح…" : "المتابعة باستخدام Google"}
               </span>
               <span className="sa-spin" aria-hidden="true" />
             </button>
