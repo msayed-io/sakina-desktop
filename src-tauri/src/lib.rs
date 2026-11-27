@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod auth;
 mod hadith;
 
 #[tauri::command]
@@ -11,6 +12,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .invoke_handler(tauri::generate_handler![
             app_version,
+            auth::oauth_sign_in,
             hadith::hadith_is_downloaded,
             hadith::hadith_delete_book,
             hadith::hadith_download_book,

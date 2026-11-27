@@ -1,5 +1,19 @@
 import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
+import { invoke } from "@tauri-apps/api/core";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase-client";
+
+/** غلاف Tauri: سطح المكتب الحقيقي (وليس معاينة المتصفح). */
+function isDesktopRuntime(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean((window as unknown as Record<string, unknown>)["__TAURI_INTERNALS__"]);
+}
+
+/**
+ * عنوان العودة الأصلي المسجَّل في Supabase للتطبيق (نفس المستخدم في أندرويد).
+ * على سطح المكتب لا يصح استخدام `<origin>/auth/callback` لأن أصل التطبيق هو
+ * `http://tauri.localhost` ولا يخدم هذا المسار.
+ */
+export const NATIVE_AUTH_REDIRECT_URI = "com.sakeenah.app://auth/callback";
 
 
 export type AuthUser = User;
@@ -11,7 +25,7 @@ function getWebRedirectUri(): string {
 }
 
 export function getAuthRedirectUri(): string {
-  return getWebRedirectUri();
+  return isDesktopRuntime() ? NATIVE_AUTH_REDIRECT_URI : getWebRedirectUri();
 }
 
 export function ensureAuthConfigured(): void {
@@ -23,12 +37,38 @@ export function ensureAuthConfigured(): void {
 export async function signInWithGoogle(): Promise<void> {
   ensureAuthConfigured();
   const supabase = getSupabaseClient();
-  const isNative = false;
+
+  /* سطح المكتب (Tauri): لا نسمح للـWebView بالتنقّل إلى Google ثم الفشل في
+     العودة. نأخذ رابط التفويض، ونلتقط رمز العودة داخل نافذة أصلية، ثم نستبدله
+     بجلسة هنا (نفس PKCE verifier المخزَّن في هذه الواجهة). */
+  if (isDesktopRuntime()) {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: NATIVE_AUTH_REDIRECT_URI,
+        skipBrowserRedirect: true,
+        queryParams: { access_type: "offline", prompt: "select_account" },
+      },
+    });
+    if (error) throw error;
+    if (!data.url) throw new Error("تعذر تهيئة رابط الدخول.");
+
+    const callbackUrl = await invoke<string>("oauth_sign_in", {
+      url: data.url,
+      redirectUri: NATIVE_AUTH_REDIRECT_URI,
+    });
+    const code = new URL(callbackUrl).searchParams.get("code");
+    if (!code) throw new Error("لم يصل رمز الدخول من Google.");
+    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+    if (exchangeError) throw exchangeError;
+    return;
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
       redirectTo: getAuthRedirectUri(),
-      skipBrowserRedirect: isNative,
+      skipBrowserRedirect: false,
       queryParams: {
         access_type: "offline",
         prompt: "select_account",
@@ -37,7 +77,8 @@ export async function signInWithGoogle(): Promise<void> {
   });
 
   if (error) throw error;
-  if (isNative && data.url) window.open(data.url, "_blank", "noopener,noreferrer");
+  // في المتصفح يتولّى Supabase إعادة التوجيه بنفسه (skipBrowserRedirect: false).
+  void data;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<AuthSession> {

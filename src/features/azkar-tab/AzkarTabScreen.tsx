@@ -27,7 +27,6 @@ import {
 import { azkarData } from "@/data/azkarData";
 import { dailyTracker } from "@/data/dailyTracker";
 import { hisnAlMuslimData } from "@/data/hisnAlMuslimData";
-import ProgressiveBlur from "@/components/ProgressiveBlur";
 
 import {
   CATEGORY_TASK_MARK,
@@ -226,9 +225,8 @@ export default React.memo(function AzkarTabScreen({
 
   return (
     <>
-      {/* التدرج العلوي: مكوّن التطبيق الحقيقي، خلف الكبسولات */}
-      <ProgressiveBlur />
-
+      {/* التدرج العلوي يملكه App بنسخة واحدة؛ تركيبه هنا كان يترك نسخة
+          معلّقة في document.body بعد مغادرة التبويب (تظهر في صفحة الدخول). */}
       <div dir="rtl" className="azk">
         <header className="top">
           <div className="cap sk-rim ttl">

@@ -124,6 +124,14 @@ html[data-theme="dark"] .sa-back {
   }
 }
 
+/* شريط السحب العام (fixed z-30، يُرسم في نهاية body) يقع فوق صف المصادقة
+   لأن .sa-screen سياق طبقات معزول (isolation: isolate لازمة لنقاط الخلفية
+   ذات z-index:-1). فكان الشريط يبتلع كل نقرة على كبسولة الرجوع/الخروج.
+   الحل: يُعطَّل الشريط على سطح المصادقة فقط، ويُنقل سحب النافذة إلى الصف
+   نفسه عبر data-tauri-drag-region (النقر على الأزرار لا يتأثر). */
+html:has(.sakinah-auth) .sakina-window-titlebar {
+  pointer-events: none;
+}
 .sa-top {
   display: flex;
   justify-content: space-between;

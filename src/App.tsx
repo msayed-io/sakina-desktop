@@ -1078,6 +1078,21 @@ function AuthenticatedApp() {
     !showAzkarCounter && !showAsmaAlHusna && !showHijriMonth &&
     !showSakinaLibrary && !activePrayerSettings;
 
+  /* ═══ التدرج العلوي — مالك واحد ═══════════════════════════════════════
+     المكوّن والأنماط (ProgressiveBlur.tsx و .progressive-blur) لم يُلمسا.
+     المالك هنا يركّبه مرة واحدة، ويظهر على كل التبويبات بما فيها الفرعية،
+     ويغيب في حالة واحدة فقط: سطح تسجيل الدخول (تبويب AI بلا مستخدم).
+     لا يُربط بحالة الجلسة في بقية التبويبات — حتى لا يختفي التدرج إن تعذّر
+     الدخول أو تأخّر فحص الجلسة (وهو سبب غيابه الكامل عن التطبيق). */
+  const onAuthSurface = activeTab === "sakeenah-ai" && !currentUser;
+  const topBlurVisible = !showAzkarCounter && !onAuthSurface && (
+    activeTab === "main"
+      ? isScrolled
+      : activeTab === "hadith"
+        ? !showSakinaLibrary
+        : true
+  );
+
   const homeHeader = (
     <header
       className="sakina-home-header mb-8 flex items-center justify-between text-[#fff9f1] transition-all duration-300 ease-in-out"
@@ -1111,6 +1126,9 @@ function AuthenticatedApp() {
 
   return (
       <div dir="rtl" className="min-h-screen w-full overflow-x-hidden bg-[var(--sk-bg)] text-[var(--sk-label)]">
+
+      {/* التدرج العلوي: نسخة واحدة (portal إلى body، z-18) — نفس المكوّن الأصلي */}
+      {topBlurVisible && <ProgressiveBlur />}
 
       {/* ── Azkar Counter Overlay (full screen) ── */ }
       {showAzkarCounter && (
@@ -1510,7 +1528,6 @@ function AuthenticatedApp() {
               )}
             </AnimatePresence>
           </section>
-          {activeTab === "main" && !showAzkarCounter && isScrolled && currentUser && <ProgressiveBlur />}
           {/* ── Fixed Floating Glassmorphic Header ── */}
           <AnimatePresence>
             {!IS_DESKTOP_RUNTIME && isScrolled && (
@@ -1557,7 +1574,6 @@ function AuthenticatedApp() {
         {/* TAB: QURAN */}
         {(visitedTabs.has("quran") || activeTab === "quran") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل القرآن..." />}>
-            {activeTab === "quran" && !showAzkarCounter && currentUser && <ProgressiveBlur />}
             <div className={`relative h-full min-h-screen w-full ${activeTab === "quran" ? "block" : "hidden"}${activeTab === "quran" && showAzkarCounter ? " invisible" : ""}`}>
               <QuranTabScreen
                 isActive={activeTab === "quran" && !showAzkarCounter}
@@ -1571,7 +1587,6 @@ function AuthenticatedApp() {
         {/* TAB: HADITH BOOKS */}
         {(visitedTabs.has("hadith") || activeTab === "hadith") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل كتب الحديث..." />}>
-            {activeTab === "hadith" && !showAzkarCounter && !showSakinaLibrary && currentUser && <ProgressiveBlur />}
             <div className={`relative min-h-screen w-full overflow-x-hidden ${activeTab === "hadith" ? "block" : "hidden"}${activeTab === "hadith" && showAzkarCounter ? " invisible" : ""}`}>
               <HadithBooksScreen
                 isActive={activeTab === "hadith" && !showAzkarCounter}
@@ -1591,7 +1606,6 @@ function AuthenticatedApp() {
             data-clarity-mask="true"
             data-sakeenah-ai-surface="true"
           >
-            {activeTab === "sakeenah-ai" && !showAzkarCounter && currentUser && isAuthReady && <ProgressiveBlur />}
             {!isAuthReady ? (
               <div className="flex min-h-screen items-center justify-center bg-[var(--sk-bg)] text-sm font-bold text-[var(--sk-label2)]">
                 جارٍ التحقق من الجلسة...
@@ -1624,7 +1638,6 @@ function AuthenticatedApp() {
         {/* TAB: SETTINGS */}
         {(visitedTabs.has("settings") || activeTab === "settings") && (
           <Suspense fallback={<ScreenLoader label="جارٍ تحميل الإعدادات..." />}>
-            {activeTab === "settings" && !showAzkarCounter && currentUser && <ProgressiveBlur />}
             <div className={`${activeTab === "settings" ? "block" : "hidden"}${activeTab === "settings" && showAzkarCounter ? " invisible" : ""}`}>
           <SettingsScreen
             cityName={cityName}

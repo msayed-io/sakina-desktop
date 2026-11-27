@@ -222,7 +222,7 @@ export default function AuthScreen({
   return (
     <div className="sakinah-auth">
       <main className="sa-screen" dir="rtl" aria-label="تسجيل الدخول إلى سكينة">
-        <header className="sa-top">
+        <header className="sa-top" data-tauri-drag-region>
           <div className="sa-cap sa-brand sk-rim">
             <b>سَكِينَة</b>
             <i>AI</i>
