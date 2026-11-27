@@ -114,6 +114,32 @@
               inset 0 -1px 0 0 rgba(43, 26, 16, 0.06);
 }
 
+/* Hadith menus use a dense Regular Material surface, not clear glass.
+   They are portaled to body and positioned by viewport collision detection.
+   The material follows Sakinah's two distinct surface philosophies: warm
+   pearl glass in light, luminance-separated OLED material in dark. */
+.hadith-menu-surface {
+  background: linear-gradient(
+    180deg,
+    rgba(253, 252, 251, 0.75) 0%,
+    rgba(244, 240, 234, 0.60) 100%
+  );
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) contrast(99%) brightness(102%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) contrast(99%) brightness(102%);
+  border: 1px solid var(--sk-hairline);
+  box-shadow: var(--glass-ambient), var(--glass-lensing);
+  isolation: isolate;
+}
+
+/* Dark mode is separated by luminance, not light-theme strokes/highlights. */
+html[data-theme="dark"] .hadith-menu-surface {
+  background: rgba(28, 28, 30, 0.90);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border-color: transparent;
+  box-shadow: var(--sk-amb-card);
+}
+
 /* 2. UNIVERSAL CUT-CRYSTAL CAPSULE / PILL (For Navbar, Header Badges, Page Title Capsules) */
 .cut-crystal-capsule {
   position: relative;
@@ -1651,24 +1677,6 @@ html[data-theme="dark"] .app-toast--info { --toast-bg:#49361b; --toast-border:#9
 }
 .ai-chat-error svg { flex: none; margin-top: 2px; }
 html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
-
-/* ── تدرج التطبيق الأصلي داخل نافذة فهرس الكتاب ──────────────────────────
-   .progressive-blur ثابت للشاشة (position: fixed؛ أعلى الشاشة). داخل النافذة
-   نحتاج نفس التدرج ونفس طبقتي الضباب لكن مثبّتًا على رأس النافذة لا الشاشة.
-   لا تغيير في أي قيمة لونية أو هندسية — فقط موضع التثبيت والحجم ليطابق رأس
-   النافذة. */
-.hadith-index-sheet { position: relative; }
-.hadith-index-sheet > .progressive-blur {
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  bottom: auto;
-  height: 64px;
-  z-index: 1;
-  border-radius: 24px 24px 0 0;
-  /* --bg يبقى var(--sk-bg) كما في كل شاشات التطبيق بالحرف — لا تجاوز:
-     تجاوزه إلى transparent يقتل التدرج في طبقة sk-lowpower لأنه هو بديلها. */
-}
 
 /* Desktop reading comfort at Sakina's 960px window width. These rules are
    runtime-scoped: real phone layouts and the existing carousel stay intact. */

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { createPortal } from "react-dom";
 import {
   Library,
   BookOpen,
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 import {
   HadithBookInfo,
+  HadithInnerBook,
   HadithChapter,
   HadithItem,
   HadithBookmark,
@@ -99,8 +101,8 @@ const FALLBACK_BOOKS: HadithBookInfo[] = [
   { id: "nasai", titleArabic: "سنن النسائي", authorArabic: "الإمام أحمد بن شعيب النسائي", authorDeath: "303 هـ", hadithsCount: 3674, chaptersCount: 2534, description: "طبعة الرسالة؛ اعتماد طبعة المحقق عبد الفتاح أبو غدة في المصدر", category: "الكتب الستة", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "nasai", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_nasai.db", sha256: "ec4001265a73b948ff90ce1d763269fbf93c7ca02ae505824cd1e0456263fa8d", coverImage: "/images/hadith/author_nasai.png" },
   { id: "ibnmajah", titleArabic: "سنن ابن ماجه", authorArabic: "الإمام أبو عبد الله محمد بن يزيد ابن ماجه", authorDeath: "273 هـ", hadithsCount: 4342, chaptersCount: 1480, description: "تحقيق محمد فؤاد عبد الباقي", category: "الكتب الستة", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "ibnmajah", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_ibnmajah.db", sha256: "e27ff2e88612ee4c7955ca0a6738f74a07725631b07ebeb638876240d4efd91f", coverImage: "/images/hadith/author_ibnmajah.png" },
   { id: "malik", titleArabic: "موطأ مالك", authorArabic: "الإمام مالك بن أنس الأصبحي", authorDeath: "179 هـ", hadithsCount: 1821, chaptersCount: 683, description: "رواية يحيى الليثي؛ تحقيق محمد فؤاد عبد الباقي", category: "الموطآت والمسانيد", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "malik", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_malik.db", sha256: "34bee79b54d750a781bb4df3fd2b3584101def986037ddf9d13e4862242b04bd", coverImage: "/images/hadith/author_malik.png" },
-  { id: "ahmad", titleArabic: "مسند الإمام أحمد", authorArabic: "الإمام أحمد بن حنبل", authorDeath: "241 هـ", hadithsCount: 18000, chaptersCount: 1292, description: "طبعة الرسالة؛ تحقيق شعيب الأرنؤوط", category: "الموطآت والمسانيد", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "ahmad", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_ahmad.db", sha256: "a68ab1e8eba89dfe20a3d57b32c921f6f23f4626f610e4ffbff1220f25fd3336", coverImage: "/images/hadith/author_ahmad.png" },
-  { id: "darimi", titleArabic: "سنن الدارمي", authorArabic: "الإمام عبد الله بن عبد الرحمن الدارمي", authorDeath: "255 هـ", hadithsCount: 3380, chaptersCount: 1317, description: "تحقيق حسين سليم أسد", category: "الموطآت والمسانيد", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "darimi", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_darimi.db", sha256: "e3360b63c7daddf8aee660a67a12814d2bdc00041e79999b08ce4ac06a6bfb35", coverImage: "/images/hadith/author_darimi.png" },
+  { id: "ahmad", titleArabic: "مسند الإمام أحمد", authorArabic: "الإمام أحمد بن حنبل", authorDeath: "241 هـ", hadithsCount: 18000, chaptersCount: 1292, description: "طبعة الرسالة؛ تحقيق شعيب الأرنؤوط", category: "الموطآت والمسانيد", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "ahmad", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_ahmad.db", sha256: "a68ab1e8eba89dfe20a3d57b32c921f6f23f4626f610e4ffbff1220f25fd3336", coverImage: "/images/hadith/author_nawawi.png" },
+  { id: "darimi", titleArabic: "سنن الدارمي", authorArabic: "الإمام عبد الله بن عبد الرحمن الدارمي", authorDeath: "255 هـ", hadithsCount: 3380, chaptersCount: 1317, description: "تحقيق حسين سليم أسد", category: "الموطآت والمسانيد", badgeColor: "bg-[#deab65]/20 dark:bg-[var(--sk-accent-bright)]/20 text-[var(--sk-on-accent)] border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40", bgGradient: "from-[#deab65]/10 dark:from-[var(--sk-accent-bright)]/10 via-[#deab65]/5 dark:via-[var(--sk-accent-bright)]/5 to-transparent", editionSlug: "darimi", downloadUrl: "https://github.com/msayed-io/sakina-hadith-data/releases/download/v1.0.0/sakina_darimi.db", sha256: "e3360b63c7daddf8aee660a67a12814d2bdc00041e79999b08ce4ac06a6bfb35", coverImage: "/images/hadith/author_qudsiyyah.png" },
 ];
 // Localize English Hadith grades to high-quality classical Arabic labels
 export function localizeHadithGrade(grade: string | undefined): string | undefined {
@@ -159,11 +161,23 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
 
   // Selected Book & Reader State
   const [selectedBook, setSelectedBook] = useState<HadithBookInfo | null>(null);
+  const [innerBooks, setInnerBooks] = useState<HadithInnerBook[]>([]);
+  const [activeInnerBookId, setActiveInnerBookId] = useState<string>("all");
   const [chapters, setChapters] = useState<HadithChapter[]>([]);
   const [activeChapterId, setActiveChapterId] = useState<string>("all");
   const [loadingChapters, setLoadingChapters] = useState(false);
+  const [showBookDrawer, setShowBookDrawer] = useState(false);
   const [showChapterDrawer, setShowChapterDrawer] = useState(false);
+  const [bookSearchQuery, setBookSearchQuery] = useState("");
   const [chapterSearchQuery, setChapterSearchQuery] = useState("");
+  const booksTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const booksMenuRef = useRef<HTMLDivElement | null>(null);
+  const chaptersMenuRef = useRef<HTMLDivElement | null>(null);
+  const bookRowsRef = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [menuPosition, setMenuPosition] = useState<{
+    books: { top: number; left: number; width: number };
+    chapters: { top: number; left: number; width: number };
+  } | null>(null);
 
   // Hadiths Pagination & Filter State
   const [hadiths, setHadiths] = useState<HadithItem[]>([]);
@@ -210,6 +224,13 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
     }
   });
 
+  // ═══ إلغاء التنزيل ══════════════════════════════════════════════════════
+  // البلجن الأصلي لا يوفّر cancel: الخيط يقرأ الدفق حتى النهاية. لذلك الإلغاء
+  // على مستوى JS وحده: نُسجّل طلب الإلغاء لكل كتاب، ومع كل دفعة تقدم نتحقق
+  // منه — فإن كان الكتاب قد أُلغي نتجاهل الرد النهائي ونمسح الملف الجزئي.
+  // لا نمسّ منطق التنزيل ولا التحقق ولا التخزين، ولا نضيف أي شيء بصري.
+  const cancelRequestedRef = useRef<Set<string>>(new Set());
+
   // Offline Indexing & Search Engine States
   const [downloadStats, setDownloadStats] = useState<Record<string, boolean>>({});
   const [isIndexing, setIsIndexing] = useState(false);
@@ -220,6 +241,8 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
   const [searchMethod, setSearchMethod] = useState<"offline">("offline");
   const [isSearchScopeDropdownOpen, setIsSearchScopeDropdownOpen] = useState(false);
   const [downloadSuccessAnim, setDownloadSuccessAnim] = useState(false);
+  /** رسائل فشل التنزيل لكل كتاب — تُعرض داخل البطاقة لا في alert. */
+  const [downloadErrorMap, setDownloadErrorMap] = useState<Record<string, string>>({});
 
   // Restore local user state once; refresh public book metadata only while active.
   useEffect(() => {
@@ -259,29 +282,59 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
       const hasAny = Object.values(stats).some(v => v === true);
       if (!hasAny) setSearchMethod("offline");
     } else {
+      cancelRequestedRef.current.delete(book.id);
       setIsIndexing(true);
       setDownloadingBookId(book.id);
       setIndexingProgress(0);
       setBookProgressMap(prev => ({ ...prev, [book.id]: 0 }));
       setIndexingStatusText(`جاري تهيئة تحميل كتاب ${book.titleArabic}...`);
+      setDownloadErrorMap(prev => {
+        if (!prev[book.id]) return prev;
+        const next = { ...prev };
+        delete next[book.id];
+        return next;
+      });
       try {
         await HadithNativeService.downloadBook(book, (pct, status) => {
           setIndexingStatusText(status);
           setIndexingProgress(pct);
           setBookProgressMap(prev => ({ ...prev, [book.id]: pct }));
         });
+        // أُلغي أثناء الجريان: لا نعتبره ناجحًا ولا نُعلن خطأً.
+        if (cancelRequestedRef.current.has(book.id)) {
+          cancelRequestedRef.current.delete(book.id);
+          return;
+        }
         setDownloadStats(prev => ({ ...prev, [book.id]: true }));
         setBookProgressMap(prev => ({ ...prev, [book.id]: 100 }));
         setSearchMethod("offline");
       } catch (err: any) {
+        if (cancelRequestedRef.current.has(book.id)) {
+          cancelRequestedRef.current.delete(book.id);
+          return;
+        }
         console.error("Error downloading book:", err);
-        alert(`فشل التحميل: ${err.message || err}`);
+        // رسالة داخل البطاقة بدل alert — نفس تصميم حالة الخطأ في المرجع.
+        setDownloadErrorMap(prev => ({
+          ...prev,
+          [book.id]: err?.message || "تعذّر تجهيز الكتاب.",
+        }));
       } finally {
         setIsIndexing(false);
         setDownloadingBookId(null);
         setIndexingProgress(0);
       }
     }
+  };
+
+  /** إيقاف التنزيل: علامة إلغاء + مسح الملف الجزئي. لا يمسّ أي منطق آخر. */
+  const handleCancelDownload = (book: HadithBookInfo) => {
+    cancelRequestedRef.current.add(book.id);
+    setDownloadingBookId(null);
+    setIsIndexing(false);
+    setIndexingProgress(0);
+    setBookProgressMap(prev => ({ ...prev, [book.id]: 0 }));
+    void HadithNativeService.deleteBook(book.id).catch(() => undefined);
   };
 
   // Download and Index all Books to become Offline
@@ -466,16 +519,22 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
   // Open a specific Book from the verified local SQLite database.
   const handleOpenBook = async (book: HadithBookInfo, chapterIdToOpen: string = "all", initialPage: number = 1) => {
     setSelectedBook(book);
+    setActiveInnerBookId("all");
     setActiveChapterId(chapterIdToOpen);
     setPage(initialPage);
     setReaderSearch("");
     setViewMode("book_reader");
     setHadiths([]);
+    setInnerBooks([]);
+    setShowBookDrawer(false);
+    setShowChapterDrawer(false);
     setLoadingChapters(true);
     try {
-      const localChapters = await HadithNativeService.getChapters(book.id);
+      const localBooks = await HadithNativeService.getBooks(book.id);
+      setInnerBooks(localBooks);
+      const localChapters = await HadithNativeService.getChaptersForBook(book.id, "all");
       setChapters(localChapters);
-      await fetchHadiths(book.id, chapterIdToOpen, initialPage, "");
+      await fetchHadiths(book.id, chapterIdToOpen, initialPage, "", "all");
     } catch (error: any) {
       setHadithsError(error?.message || "قم بتنزيل الكتاب أولًا لفتحه");
     } finally {
@@ -483,11 +542,11 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
     }
   };
   const fetchHadiths = useCallback(
-    async (bookId: string, chapterId: string, p: number, search: string) => {
+    async (bookId: string, chapterId: string, p: number, search: string, innerBookId = activeInnerBookId) => {
       setLoadingHadiths(true);
       setHadithsError(null);
       try {
-        const data = await HadithNativeService.getHadiths(bookId, chapterId, p, search);
+        const data = await HadithNativeService.getHadiths(bookId, chapterId, p, search, innerBookId);
         setHadiths(data.hadiths);
         setTotalPages(data.totalPages);
         setTotalHadithsCount(data.total);
@@ -497,22 +556,104 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
       } finally {
         setLoadingHadiths(false);
       }
-    }, []
+    }, [activeInnerBookId]
   );
+  const handleInnerBookSelect = async (innerBookId: string) => {
+    if (!selectedBook) return;
+    setActiveInnerBookId(innerBookId);
+    setActiveChapterId("all");
+    setPage(1);
+    setShowBookDrawer(true);
+    setShowChapterDrawer(true);
+    setLoadingChapters(true);
+    try {
+      const localChapters = await HadithNativeService.getChaptersForBook(selectedBook.id, innerBookId);
+      setChapters(localChapters);
+      await fetchHadiths(selectedBook.id, "all", 1, "", innerBookId);
+    } catch (error: any) {
+      setHadithsError(error?.message || "تعذر تحميل أبواب الكتاب");
+    } finally {
+      setLoadingChapters(false);
+    }
+  };
   const handleChapterSelect = (chId: string) => {
     setActiveChapterId(chId);
     setPage(1);
     setShowChapterDrawer(false);
     if (selectedBook) {
-      fetchHadiths(selectedBook.id, chId, 1, readerSearch);
+      fetchHadiths(selectedBook.id, chId, 1, readerSearch, activeInnerBookId);
     }
   };
+
+  useLayoutEffect(() => {
+    if (!showBookDrawer && !showChapterDrawer) {
+      setMenuPosition(null);
+      return;
+    }
+
+    const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
+    const updateMenuPosition = () => {
+      const trigger = booksTriggerRef.current;
+      if (!trigger) return;
+
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+      const edge = 12;
+      const gap = 4;
+      const triggerRect = trigger.getBoundingClientRect();
+      const bothMenusOpen = showBookDrawer && showChapterDrawer;
+      const pairWidth = bothMenusOpen ? Math.max(0, Math.floor((viewportWidth - (edge * 2) - gap) / 2)) : Math.min(300, viewportWidth - (edge * 2));
+      const booksWidth = pairWidth;
+      const chaptersWidth = pairWidth;
+      const booksHeight = booksMenuRef.current?.getBoundingClientRect().height || 380;
+      const chaptersHeight = chaptersMenuRef.current?.getBoundingClientRect().height || 380;
+      const selectedRow = bookRowsRef.current[activeInnerBookId] || bookRowsRef.current.all;
+
+      const fitVertical = (anchorTop: number, anchorBottom: number, height: number) => {
+        let top = anchorTop;
+        if (top + height > viewportHeight - edge) top = anchorBottom - height;
+        return clamp(top, edge, viewportHeight - edge - height);
+      };
+
+      let booksLeft: number;
+      let chaptersLeft: number;
+      if (bothMenusOpen) {
+        const groupWidth = booksWidth + gap + chaptersWidth;
+        const groupLeft = clamp(triggerRect.right - groupWidth, edge, viewportWidth - edge - groupWidth);
+        chaptersLeft = groupLeft;
+        booksLeft = groupLeft + chaptersWidth + gap;
+      } else {
+        booksLeft = clamp(triggerRect.right - booksWidth, edge, viewportWidth - edge - booksWidth);
+        chaptersLeft = clamp(booksLeft - gap - chaptersWidth, edge, viewportWidth - edge - chaptersWidth);
+      }
+
+      const booksTop = fitVertical(triggerRect.bottom + 8, triggerRect.top - 8, booksHeight);
+      const rowRect = selectedRow?.getBoundingClientRect();
+      const chaptersAnchorTop = rowRect?.top ?? triggerRect.bottom + 8;
+      const chaptersAnchorBottom = rowRect?.bottom ?? triggerRect.top - 8;
+      const chaptersTop = fitVertical(chaptersAnchorTop, chaptersAnchorBottom, chaptersHeight);
+
+      setMenuPosition({
+        books: { top: booksTop, left: booksLeft, width: booksWidth },
+        chapters: { top: chaptersTop, left: chaptersLeft, width: chaptersWidth },
+      });
+    };
+
+    const frame = window.requestAnimationFrame(updateMenuPosition);
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+    };
+  }, [showBookDrawer, showChapterDrawer, activeInnerBookId, innerBooks.length, chapters.length, loadingChapters, bookSearchQuery, chapterSearchQuery]);
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
     setPage(newPage);
     if (selectedBook) {
-      fetchHadiths(selectedBook.id, activeChapterId, newPage, readerSearch);
+      fetchHadiths(selectedBook.id, activeChapterId, newPage, readerSearch, activeInnerBookId);
     }
   };
 
@@ -520,7 +661,7 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
     e.preventDefault();
     setPage(1);
     if (selectedBook) {
-      fetchHadiths(selectedBook.id, activeChapterId, 1, readerSearch);
+      fetchHadiths(selectedBook.id, activeChapterId, 1, readerSearch, activeInnerBookId);
     }
   };
 
@@ -530,7 +671,7 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
     setReaderSearch(jumpHadithNum.trim());
     setActiveChapterId("all");
     setPage(1);
-    fetchHadiths(selectedBook.id, "all", 1, jumpHadithNum.trim());
+    fetchHadiths(selectedBook.id, "all", 1, jumpHadithNum.trim(), activeInnerBookId);
   };
 
   // البحث العام داخل قواعد SQLite المحملة.
@@ -1097,12 +1238,131 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
                   const isDownloadingThisBook = isIndexing && downloadingBookId === book.id;
                   const currentPct = bookProgressMap[book.id] ?? indexingProgress;
                   const hasCoverImage = Boolean(book.coverImage);
+                  const downloadError = downloadErrorMap[book.id];
 
+                  // ═══════════════════════════════════════════════════════════════
+                  // حالة «الكتاب منزّل»: البطاقة الأصلية حرفيًا، ناقص كتلة زر التنزيل
+                  // القديمة فقط (التي كانت لا تظهر أصلًا بعد التنزيل).
+                  // ═══════════════════════════════════════════════════════════════
+                  if (isDownloaded) {
+                    return (
+                      <motion.div
+                        key={book.id}
+                        whileHover={{ y: -3 }}
+                        className={`group relative overflow-hidden rounded-[26px] p-5 flex flex-col justify-between transition-all duration-500 shadow-md ${
+                          hasCoverImage
+                            ? "border border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40 text-[var(--sk-bg3)] dark:text-[#fdfcfb]"
+                            : "cut-crystal-satin text-[var(--sk-label)]"
+                        }`}
+                      >
+                        {/* Background Cover Image with 4:3 preservation, Dark Gradient & Film Grain Overlay */}
+                        {hasCoverImage && (
+                          <>
+                            <img
+                              src={book.coverImage}
+                              alt={book.titleArabic}
+                              width={1200}
+                              height={900}
+                              loading="eager"
+                              decoding="async"
+                              fetchPriority={book.id === "bukhari" || book.id === "muslim" ? "high" : "auto"}
+                              referrerPolicy="no-referrer"
+                              className="absolute inset-0 w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700 ease-out z-0"
+                            />
+                            {/* Multi-layered Vignette & Contrast Gradients for text legibility with high illustration clarity */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#1a0f0a]/85 dark:from-[var(--sk-espresso-end)]/85 via-[#1a0f0a]/45 dark:via-[var(--sk-espresso-end)]/45 to-[#1a0f0a]/25 dark:to-[var(--sk-espresso-end)]/25 z-1" />
+                            <div className="absolute inset-0 border border-[#deab65]/25 dark:border-[var(--sk-accent-bright)]/25 rounded-[26px] pointer-events-none z-2" />
+                            <div className="pointer-events-none absolute inset-3 z-[3] rounded-[24px] border border-[#f7dfb4]/15 dark:border-[var(--sk-champagne)]/15 bg-[#2b1a10]/28 dark:bg-[var(--sk-shade)]/28 backdrop-blur-[2px]" />
+                          </>
+                        )}
+
+                        <div className="space-y-3 relative z-10">
+                          {/* Top Header of Card */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1 min-w-0 flex-1">
+                              <h2
+                                className={`text-lg font-black font-display transition leading-snug ${
+                                  hasCoverImage
+                                    ? "text-[#fefefe] group-hover:text-[var(--sk-accent-bright)] drop-shadow-sm"
+                                    : "text-[var(--sk-label)] group-hover:text-[var(--sk-accent-bright)]"
+                                }`}
+                              >
+                                {book.titleArabic}
+                              </h2>
+                              <p
+                                className={`text-xs font-bold ${
+                                  hasCoverImage ? "text-[#e6dccf]/90 dark:text-[#e6dccf]/90" : "text-[var(--sk-label2)]"
+                                }`}
+                              >
+                                {book.authorArabic} ({book.authorDeath})
+                              </p>
+                            </div>
+
+                          </div>
+
+                          {/* Description */}
+                          <p
+                            className={`text-xs leading-relaxed line-clamp-3 font-serif ${
+                              hasCoverImage ? "text-[#f2ebe1]/90" : "text-[var(--sk-espresso2)]"
+                            }`}
+                          >
+                            {book.description}
+                          </p>
+
+                          {/* Stats Badges */}
+                          <div className="flex items-center gap-2 pt-1">
+                            <div
+                              className={`px-3 py-1 text-[11px] font-bold rounded-full backdrop-blur-md ${
+                                hasCoverImage
+                                  ? "bg-white/15 text-[var(--sk-bg3)] dark:text-[#fdfcfb] border border-white/20"
+                                  : "cut-crystal-capsule text-[var(--sk-label)]"
+                              }`}
+                            >
+                              {book.hadithsCount.toLocaleString("ar-EG")} حديثًا
+                            </div>
+                            <div
+                              className={`px-3 py-1 text-[11px] font-bold rounded-full backdrop-blur-md ${
+                                hasCoverImage
+                                  ? "bg-white/10 text-[var(--sk-sep)] dark:text-[#e6dccf]/85 border border-white/15"
+                                  : "cut-crystal-capsule text-[var(--sk-espresso2)]"
+                              }`}
+                            >
+                              {book.chaptersCount} بابًا
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Footer Action Button */}
+                        <div
+                          className={`pt-4 mt-4 relative z-10 ${
+                            hasCoverImage
+                              ? "border-t border-white/15"
+                              : "border-t border-[#2b1a10]/10 dark:border-[var(--sk-label)]/10"
+                          }`}
+                        >
+                          <button
+                            onClick={() => handleOpenBook(book)}
+                            className="w-full py-2.5 px-4 cut-crystal-capsule-gold text-xs font-extrabold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                          >
+                            <BookText className="w-4 h-4 text-[var(--sk-label)]" />
+                            <span>فتح وتصفح الكتاب</span>
+                          </button>
+                        </div>
+                      </motion.div>
+                    );
+                  }
+
+                  // حالة «الكتاب غير منزّل»: نفس البطاقة الأصلية تمامًا (الإطار،
+                  // الغلاف، التدرجات، الحواف). يبقى منها اسم الكتاب وحده — في
+                  // المنتصف — ومنطقة الإجراء تحمل عناصر التنزيل من المرجع.
+                  // المحتوى الأخف يجعل البطاقة تنكمش بارتفاع طبيعي متوسط بلا
+                  // فراغات معلّقة.
+                  // ═══════════════════════════════════════════════════════════════
                   return (
                     <motion.div
                       key={book.id}
                       whileHover={{ y: -3 }}
-                      className={`group relative overflow-hidden rounded-[26px] p-5 flex flex-col justify-between transition-all duration-500 shadow-md ${
+                      className={`group relative overflow-hidden rounded-[26px] px-5 flex flex-col transition-all duration-500 shadow-md ${
                         hasCoverImage
                           ? "border border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40 text-[var(--sk-bg3)] dark:text-[#fdfcfb]"
                           : "cut-crystal-satin text-[var(--sk-label)]"
@@ -1122,128 +1382,145 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
                             referrerPolicy="no-referrer"
                             className="absolute inset-0 w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700 ease-out z-0"
                           />
-                          {/* Multi-layered Vignette & Contrast Gradients for text legibility with high illustration clarity */}
                           <div className="absolute inset-0 bg-gradient-to-t from-[#1a0f0a]/85 dark:from-[var(--sk-espresso-end)]/85 via-[#1a0f0a]/45 dark:via-[var(--sk-espresso-end)]/45 to-[#1a0f0a]/25 dark:to-[var(--sk-espresso-end)]/25 z-1" />
                           <div className="absolute inset-0 border border-[#deab65]/25 dark:border-[var(--sk-accent-bright)]/25 rounded-[26px] pointer-events-none z-2" />
                           <div className="pointer-events-none absolute inset-3 z-[3] rounded-[24px] border border-[#f7dfb4]/15 dark:border-[var(--sk-champagne)]/15 bg-[#2b1a10]/28 dark:bg-[var(--sk-shade)]/28 backdrop-blur-[2px]" />
                         </>
                       )}
 
-                      <div className="space-y-3 relative z-10">
-                        {/* Top Header of Card */}
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1 min-w-0 flex-1">
-                            <h2
-                              className={`text-lg font-black font-display transition leading-snug ${
-                                hasCoverImage
-                                  ? "text-[#fefefe] group-hover:text-[var(--sk-accent-bright)] drop-shadow-sm"
-                                  : "text-[var(--sk-label)] group-hover:text-[var(--sk-accent-bright)]"
-                              }`}
-                            >
-                              {book.titleArabic}
-                            </h2>
-                            <p
-                              className={`text-xs font-bold ${
-                                hasCoverImage ? "text-[#e6dccf]/90 dark:text-[#e6dccf]/90" : "text-[var(--sk-label2)]"
-                              }`}
-                            >
-                              {book.authorArabic} ({book.authorDeath})
-                            </p>
-                          </div>
-
-                          {/* منطقة التنزيل: لا تظهر بعد الجاهزية، حفاظًا على البطاقة الأصلية */}
-                          {!isDownloaded && (
-                            <div className="shrink-0 self-start pt-0.5 min-w-[84px]">
-                              <p
-                                className={`mb-1 text-[9px] leading-tight text-center ${hasCoverImage ? "text-[#f2ebe1]/90" : "text-[var(--sk-label2)]"}`}
-                              >
-                                {isDownloadingThisBook ? indexingStatusText : "نزّل الكتاب لتصفح أبوابه وأحاديثه"}
-                              </p>
-                              {isDownloadingThisBook ? (
-                                <div
-                                  className="relative overflow-hidden w-[84px] h-7 rounded-full border border-[#deab65]/60 dark:border-[var(--sk-accent-bright)]/60 bg-white/85 backdrop-blur-md shadow-sm flex items-center justify-center"
-                                  role="progressbar"
-                                  aria-valuenow={currentPct}
-                                  aria-valuemin={0}
-                                  aria-valuemax={100}
-                                >
-                                  <div
-                                    className="absolute inset-y-0 right-0 bg-gradient-to-l from-[var(--sk-accent-bright)] to-[var(--sk-gold-eq1)] transition-all duration-300 ease-out opacity-85"
-                                    style={{ width: `${currentPct}%` }}
-                                  />
-                                  <div className="relative z-10 flex items-center justify-center gap-1 text-[10px] font-black text-[var(--sk-label)]">
-                                    <SakeenahLineSpinner size={24} color="var(--sk-label)" label="جارٍ تنزيل الكتاب" className="shrink-0" />
-                                    <span className="tabular-nums">{currentPct}%</span>
-                                  </div>
-                                </div>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleIndexBookToggle(book);
-                                  }}
-                                  className={`px-3 h-7 rounded-full text-[10px] font-extrabold cursor-pointer transition-all duration-300 flex items-center gap-1 border border-[#deab65]/40 dark:border-[var(--sk-accent-bright)]/40 backdrop-blur-md shadow-xs active:scale-95 ${
-                                    hasCoverImage
-                                      ? "bg-black/40 text-[var(--sk-bg3)] dark:text-[#fdfcfb] hover:bg-[var(--sk-accent-bright)]/30"
-                                      : "bg-white/50 text-[var(--sk-accent-deep)] hover:bg-[var(--sk-accent-bright)]/15"
-                                  }`}
-                                >
-                                  <Download className="w-2.5 h-2.5 text-[var(--sk-accent-bright)]" />
-                                  <span className="text-[9.5px]">تنزيل</span>
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Description */}
-                        <p
-                          className={`text-xs leading-relaxed line-clamp-3 font-serif ${
-                            hasCoverImage ? "text-[#f2ebe1]/90" : "text-[var(--sk-espresso2)]"
+                      {/* الاسم في منتصف المساحة العلوية بين حد البطاقة والفاصل. */}
+                      <div className="relative z-10 grid flex-1 place-items-center px-1 py-9">
+                        <h2
+                          className={`text-center text-xl sm:text-2xl font-black font-display leading-snug transition ${
+                            hasCoverImage
+                              ? "text-[#fefefe] group-hover:text-[var(--sk-accent-bright)] drop-shadow-sm"
+                              : "text-[var(--sk-label)] group-hover:text-[var(--sk-accent-bright)]"
                           }`}
                         >
-                          {book.description}
-                        </p>
-
-                        {/* Stats Badges */}
-                        <div className="flex items-center gap-2 pt-1">
-                          <div
-                            className={`px-3 py-1 text-[11px] font-bold rounded-full backdrop-blur-md ${
-                              hasCoverImage
-                                ? "bg-white/15 text-[var(--sk-bg3)] dark:text-[#fdfcfb] border border-white/20"
-                                : "cut-crystal-capsule text-[var(--sk-label)]"
-                            }`}
-                          >
-                            {book.hadithsCount.toLocaleString("ar-EG")} حديثًا
-                          </div>
-                          <div
-                            className={`px-3 py-1 text-[11px] font-bold rounded-full backdrop-blur-md ${
-                              hasCoverImage
-                                ? "bg-white/10 text-[var(--sk-sep)] dark:text-[#e6dccf]/85 border border-white/15"
-                                : "cut-crystal-capsule text-[var(--sk-espresso2)]"
-                            }`}
-                          >
-                            {book.chaptersCount} بابًا
-                          </div>
-                        </div>
+                          {book.titleArabic}
+                        </h2>
                       </div>
 
-                      {/* Footer Action Button */}
-                      <div
-                        className={`pt-4 mt-4 relative z-10 ${
-                          hasCoverImage
-                            ? "border-t border-white/15"
-                            : "border-t border-[#2b1a10]/10 dark:border-[var(--sk-label)]/10"
-                        }`}
-                      >
-                        <button
-                          onClick={() => handleOpenBook(book)}
-                          className="w-full py-2.5 px-4 cut-crystal-capsule-gold text-xs font-extrabold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-                        >
-                          <BookText className="w-4 h-4 text-[var(--sk-label)]" />
-                          <span>فتح وتصفح الكتاب</span>
-                        </button>
+                      {/* منطقة الإجراء: بعناصر المرجع — زر / تقدم + إيقاف / خطأ */}
+                      <div className="relative z-10">
+                        <div
+                          className={`mb-4 h-px ${
+                            hasCoverImage ? "bg-white/15" : "bg-[#2b1a10]/10 dark:bg-[var(--sk-label)]/10"
+                          }`}
+                        />
+
+                        {isDownloadingThisBook ? (
+                          /* ── حالة التنزيل: شريط + نسبة + إيقاف ── */
+                          <div className="space-y-2.5">
+                            <div
+                              className={`flex items-baseline justify-between text-[12.5px] ${
+                                hasCoverImage ? "text-[#f2ebe1]/85" : "text-[var(--sk-label2)]"
+                              }`}
+                            >
+                              <span className="font-bold">{indexingStatusText || "جارٍ التنزيل"}</span>
+                              <b className="text-[13px] font-black tabular-nums text-[var(--sk-accent-bright)]">
+                                {currentPct}%
+                              </b>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div
+                                className="relative h-[5px] flex-1 overflow-hidden rounded-[9px] bg-white/25 dark:bg-white/20"
+                                role="progressbar"
+                                aria-label="تقدم تنزيل الكتاب"
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-valuenow={currentPct}
+                              >
+                                <div
+                                  className="absolute inset-y-0 start-0 rounded-[9px] bg-[var(--sk-accent-bright)] transition-[width] duration-300 ease-linear"
+                                  style={{ width: `${currentPct}%` }}
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleCancelDownload(book);
+                                }}
+                                aria-label="إيقاف التنزيل"
+                                className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-white/16 text-white transition-transform duration-200 active:scale-90 hover:bg-white/25"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  aria-hidden="true"
+                                  className="h-3.5 w-3.5 fill-current"
+                                >
+                                  <rect x="5" y="5" width="14" height="14" rx="4" />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        ) : downloadError ? (
+                          /* ── حالة الخطأ: نفس النص والزر، داخل البطاقة ── */
+                          <div className="space-y-2.5">
+                            <p
+                              className={`flex items-start gap-2 text-[12.5px] leading-[1.85] ${
+                                hasCoverImage ? "text-[#FF9230]" : "text-[#b45309]"
+                              }`}
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                                className="mt-[3px] h-[17px] w-[17px] shrink-0 fill-none stroke-current"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <circle cx="12" cy="12" r="9" />
+                                <path d="M12 7.8v5M12 16.2v.01" />
+                              </svg>
+                              <span>{downloadError}</span>
+                            </p>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleIndexBookToggle(book);
+                              }}
+                              className="flex h-[38px] w-full items-center justify-center gap-2 rounded-full bg-[var(--sk-accent-bright)] text-[14.5px] font-bold text-[var(--sk-on-espresso)] transition-transform duration-200 active:scale-[0.97]"
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                aria-hidden="true"
+                                className="h-[18px] w-[18px] fill-none stroke-current"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              >
+                                <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
+                              </svg>
+                              <span>إعادة التنزيل</span>
+                            </button>
+                          </div>
+                        ) : (
+                          /* ── حالة الخمول: زر التنزيل من المرجع حرفيًا ── */
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleIndexBookToggle(book);
+                            }}
+                            className="flex h-[38px] w-full items-center justify-center gap-[9px] rounded-full bg-[var(--sk-accent-bright)] text-[14.5px] font-bold text-[var(--sk-on-espresso)] transition-transform duration-200 active:scale-[0.97]"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                              className="h-5 w-5 fill-none stroke-current"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5.5 20h13" />
+                            </svg>
+                            <span>تنزيل الكتاب</span>
+                          </button>
+                        )}
+                        <div className="h-5" />
                       </div>
                     </motion.div>
                   );
@@ -1314,141 +1591,169 @@ const HadithBooksScreen = React.memo(function HadithBooksScreen({ isActive = tru
                 </div>
               </div>
 
-              {/* Lower Section: Active chapter detail & Index trigger with Dropdown */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#2b1a10]/10 dark:border-[var(--sk-label)]/10">
-                <div className="text-xs text-[var(--sk-label2)] font-bold flex items-center gap-1">
-                  <span className="text-[var(--sk-accent-bright)] font-extrabold">الباب الحالي:</span>
-                  <span className="text-[var(--sk-label)]">
-                    {activeChapterId === "all"
-                      ? "جميع الأبواب"
-                      : chapters.find((c) => c.id === activeChapterId)?.title || ""}
-                  </span>
-                </div>
-
-                {/* Compact Index Trigger Button with Dropdown Card */}
-                <div className="relative shrink-0">
+              {/* Lower Section: one stable books capsule with its portaled adjacent chapters card */}
+              <div className="flex items-center justify-start pt-3 border-t border-[#2b1a10]/10 dark:border-[var(--sk-label)]/10">
+                <div className="relative z-[60] shrink-0">
                   <button
-                    onClick={() => setShowChapterDrawer(!showChapterDrawer)}
+                    ref={booksTriggerRef}
+                    onClick={() => {
+                      setShowBookDrawer((open) => !open);
+                      setShowChapterDrawer(false);
+                    }}
                     className="px-3.5 py-2 cut-crystal-capsule bg-[#deab65]/10 dark:bg-[var(--sk-accent-bright)]/10 hover:bg-[#deab65]/20 dark:hover:bg-[var(--sk-accent-bright)]/20 text-[12.5px] font-bold text-[var(--sk-on-accent)] border border-[#deab65]/35 dark:border-[var(--sk-accent-bright)]/35 flex items-center gap-2 cursor-pointer active:scale-95 transition-all shadow-3xs"
-                    title="فتح فهرس الأبواب"
+                    title="فتح فهرس الكتب"
+                    aria-expanded={showBookDrawer || showChapterDrawer}
                   >
-                    <List className="w-4 h-4 text-[var(--sk-accent-deep)]" />
-                    <span className="text-[var(--sk-accent-deep)]">الفهرس:</span>
-                    <span className="font-extrabold max-w-[120px] sm:max-w-[180px] truncate">
-                      {activeChapterId === "all"
-                        ? "جميع الأبواب"
-                        : chapters.find((c) => c.id === activeChapterId)?.title || ""}
+                    <span className="text-[var(--sk-accent-deep)]">الكتب:</span>
+                    <span className="font-extrabold max-w-[100px] sm:max-w-[140px] truncate">
+                      {activeInnerBookId === "all" ? "جميع الكتب" : innerBooks.find((b) => b.id === activeInnerBookId)?.title || ""}
                     </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#8a6a3d]/80 dark:text-[var(--sk-accent-deep)]/80" />
+                    <ChevronDown className={`w-3.5 h-3.5 text-[#8a6a3d]/80 dark:text-[var(--sk-accent-deep)]/80 transition-transform ${showBookDrawer ? "rotate-180" : ""}`} />
                   </button>
 
-                  {/* Dropdown Card (البطاقة المنسدلة للفهرس) */}
-                  <AnimatePresence>
-                    {showChapterDrawer && (
-                      <>
-                        <div
-                          className="fixed inset-0 z-40 cursor-default"
-                          onClick={() => setShowChapterDrawer(false)}
-                        />
-                        <motion.div
-                          initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          exit={{ opacity: 0, y: -8, scale: 0.97 }}
-                          transition={{ duration: 0.15, ease: "easeOut" }}
-                          className="hadith-index-sheet absolute right-0 top-full mt-2 w-[268px] sm:w-[300px] cut-crystal-panel rounded-[24px] z-50 overflow-hidden flex flex-col max-h-[380px] text-right"
-                        >
-                          {/* تدرج التطبيق الأصلي: نفس صنف .progressive-blur ونفس
-                              طبقتَي الضباب، مُثبَّت في أعلى النافذة بدل أعلى الشاشة. */}
-                          <div className="progressive-blur" aria-hidden="true">
-                            <i />
-                            <i />
-                          </div>
+                  {typeof document !== "undefined" && createPortal(
+                    <>
+                      <AnimatePresence>
+                        {(showBookDrawer || showChapterDrawer) && (
+                          <motion.div
+                            key="hadith-menu-backdrop"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            className="fixed inset-0 z-[100] cursor-default"
+                            onClick={() => { setShowBookDrawer(false); setShowChapterDrawer(false); }}
+                          />
+                        )}
+                      </AnimatePresence>
 
-                          {/* شريط البحث الداخلي: بلا خلفية ولا حدّ — الطبقة المصمتة
-                              كانت تحته مباشرة فتبدو كتلة بيضاء في الداكن. */}
-                          <div className="relative z-[2] px-2.5 pt-2.5 pb-1.5 shrink-0">
-                            <div className="cut-crystal-input flex items-center px-2.5 py-1">
-                              <Search className="w-3.5 h-3.5 text-[var(--sk-label2)] ml-1.5 shrink-0" />
-                              <input
-                                type="text"
-                                value={chapterSearchQuery}
-                                onChange={(e) => setChapterSearchQuery(e.target.value)}
-                                placeholder="تصفية أبواب الفهرس..."
-                                className="w-full bg-transparent border-none text-[12px] text-[var(--sk-label)] placeholder-[#7f6a55]/60 dark:placeholder-[var(--sk-label2)]/60 focus:outline-none"
-                              />
-                              {chapterSearchQuery && (
+                      <AnimatePresence>
+                        {showBookDrawer && (
+                          <motion.div
+                            ref={booksMenuRef}
+                            key="hadith-books-menu"
+                            initial={{ opacity: 0, y: -5, scale: 0.94 }}
+                            animate={{ opacity: menuPosition ? 1 : 0, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: -3, scale: 0.98 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 38, mass: 0.78 }}
+                            className="hadith-menu-surface fixed z-[110] overflow-hidden flex flex-col max-h-[min(380px,calc(100dvh-24px))] rounded-[18px] text-right origin-top-right"
+                            style={{
+                              top: menuPosition?.books.top ?? 0,
+                              left: menuPosition?.books.left ?? 0,
+                              width: menuPosition?.books.width ?? 0,
+                              visibility: menuPosition ? "visible" : "hidden",
+                            }}
+                            dir="rtl"
+                          >
+                            <div className="relative z-[2] px-2.5 pt-2.5 pb-1.5 shrink-0">
+                              <div className="cut-crystal-input flex items-center px-2.5 py-1">
+                                <Search className="w-3.5 h-3.5 text-[var(--sk-label2)] ml-1.5 shrink-0" />
+                                <input
+                                  type="text"
+                                  value={bookSearchQuery}
+                                  onChange={(e) => setBookSearchQuery(e.target.value)}
+                                  placeholder="تصفية فهرس الكتب..."
+                                  className="w-full bg-transparent border-none text-[12px] text-[var(--sk-label)] placeholder-[var(--sk-label2)] focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                            <div className="relative flex-1 overflow-y-auto px-2 pt-1 pb-2 space-y-1.5 player-hide-scrollbar max-h-[300px]">
+                              {!bookSearchQuery && (
                                 <button
-                                  onClick={() => setChapterSearchQuery("")}
-                                  className="text-[var(--sk-label2)] hover:text-[var(--sk-label)] mr-1"
+                                  ref={(node) => { bookRowsRef.current.all = node; }}
+                                  onClick={() => void handleInnerBookSelect("all")}
+                                  className={`w-full p-2.5 rounded-[8px] text-right text-xs font-bold transition flex items-center justify-between border ${activeInnerBookId === "all" ? "bg-[var(--sk-selection)] text-[var(--sk-accent-deep)] border-[var(--sk-tint-border)]" : "hover:bg-[var(--sk-fill4)] text-[var(--sk-label)] border-transparent"}`}
                                 >
-                                  <X className="w-3 h-3" />
+                                  <span>عرض جميع الكتب</span>
+                                  <Check className={`w-3.5 h-3.5 ${activeInnerBookId === "all" ? "opacity-100 text-[var(--sk-accent)]" : "opacity-0"}`} />
                                 </button>
                               )}
+                              {innerBooks.filter((b) => !bookSearchQuery.trim() || b.title.includes(bookSearchQuery.trim())).map((innerBook) => (
+                                <button
+                                  key={innerBook.id}
+                                  ref={(node) => { bookRowsRef.current[innerBook.id] = node; }}
+                                  onClick={() => void handleInnerBookSelect(innerBook.id)}
+                                  className={`w-full p-2.5 rounded-[8px] text-right text-xs font-bold transition flex items-center justify-between border ${activeInnerBookId === innerBook.id ? "bg-[var(--sk-selection)] text-[var(--sk-accent-deep)] border-[var(--sk-tint-border)]" : "hover:bg-[var(--sk-fill4)] text-[var(--sk-label)] border-transparent"}`}
+                                >
+                                  <div className="space-y-0.5 max-w-[85%] text-right min-w-0">
+                                    <span className="block truncate">{innerBook.title}</span>
+                                    {innerBook.hadithCount !== undefined && <span className="text-[9.5px] font-normal text-[var(--sk-label2)]">({innerBook.hadithCount} أحاديث)</span>}
+                                  </div>
+                                  <Check className={`w-3.5 h-3.5 shrink-0 ${activeInnerBookId === innerBook.id ? "opacity-100 text-[var(--sk-accent)]" : "opacity-0"}`} />
+                                </button>
+                              ))}
                             </div>
-                          </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
 
-                          {/* List of Chapters with scrollbar */}
-                          <div className="relative flex-1 overflow-y-auto px-2 pt-1 pb-2 space-y-1 player-hide-scrollbar max-h-[300px]">
-                            {/* All Chapters option */}
-                            {!chapterSearchQuery && (
-                              <button
-                                onClick={() => {
-                                  handleChapterSelect("all");
-                                  setShowChapterDrawer(false);
-                                }}
-                                className={`w-full p-2.5 rounded-[14px] text-right text-xs font-bold transition flex items-center justify-between border ${
-                                  activeChapterId === "all"
-                                    ? "bg-[#deab65]/15 dark:bg-[var(--sk-accent-bright)]/15 text-[var(--sk-accent-deep)] border-[#deab65]/30 dark:border-[var(--sk-accent-bright)]/30"
-                                    : "hover:bg-[#e8dfd4]/45 dark:hover:bg-[var(--sk-ring-track)]/45 text-[var(--sk-label)] border-transparent"
-                                }`}
-                              >
-                                <span>عرض جميع الأبواب</span>
-                                <Check className={`w-3.5 h-3.5 ${activeChapterId === "all" ? "opacity-100 text-[var(--sk-accent-bright)]" : "opacity-0"}`} />
-                              </button>
-                            )}
-
-                            {loadingChapters ? (
-                              <div className="py-8 flex items-center justify-center gap-2 text-xs font-bold text-[var(--sk-label2)]">
-                                <SakeenahLineSpinner size={32} color="var(--sk-accent-bright)" label="جارٍ تحميل فهرس الأبواب" />
-                                <span>جاري تحميل الفهرس...</span>
+                      <AnimatePresence>
+                        {showChapterDrawer && (
+                          <motion.div
+                            ref={chaptersMenuRef}
+                            key="hadith-chapters-menu"
+                            initial={{ opacity: 0, x: -7, scale: 0.94 }}
+                            animate={{ opacity: menuPosition ? 1 : 0, x: 0, scale: 1 }}
+                            exit={{ opacity: 0, x: -4, scale: 0.98 }}
+                            transition={{ type: "spring", stiffness: 500, damping: 38, mass: 0.78 }}
+                            className="hadith-menu-surface fixed z-[111] overflow-hidden flex flex-col max-h-[min(380px,calc(100dvh-24px))] rounded-[18px] text-right origin-top-left"
+                            style={{
+                              top: menuPosition?.chapters.top ?? 0,
+                              left: menuPosition?.chapters.left ?? 0,
+                              width: menuPosition?.chapters.width ?? 0,
+                              visibility: menuPosition ? "visible" : "hidden",
+                            }}
+                            dir="rtl"
+                          >
+                            <div className="relative z-[2] px-2.5 pt-2.5 pb-1.5 shrink-0">
+                              <div className="cut-crystal-input flex items-center px-2.5 py-1">
+                                <Search className="w-3.5 h-3.5 text-[var(--sk-label2)] ml-1.5 shrink-0" />
+                                <input
+                                  type="text"
+                                  value={chapterSearchQuery}
+                                  onChange={(e) => setChapterSearchQuery(e.target.value)}
+                                  placeholder="تصفية أبواب الفهرس..."
+                                  className="w-full bg-transparent border-none text-[12px] text-[var(--sk-label)] placeholder-[var(--sk-label2)] focus:outline-none"
+                                />
+                                {chapterSearchQuery && <button onClick={() => setChapterSearchQuery("")} className="text-[var(--sk-label2)] hover:text-[var(--sk-label)] mr-1"><X className="w-3 h-3" /></button>}
                               </div>
-                            ) : (
-                              chapters
-                                .filter((ch) =>
-                                  chapterSearchQuery.trim()
-                                    ? ch.title.toLowerCase().includes(chapterSearchQuery.trim().toLowerCase())
-                                    : true
-                                )
-                                .map((ch) => (
+                            </div>
+                            <div className="relative flex-1 overflow-y-auto px-2 pt-1 pb-2 space-y-1.5 player-hide-scrollbar max-h-[300px]">
+                              {!chapterSearchQuery && (
+                                <button
+                                  onClick={() => { handleChapterSelect("all"); setShowChapterDrawer(false); }}
+                                  className={`w-full p-2.5 rounded-[8px] text-right text-xs font-bold transition flex items-center justify-between border ${activeChapterId === "all" ? "bg-[var(--sk-selection)] text-[var(--sk-accent-deep)] border-[var(--sk-tint-border)]" : "hover:bg-[var(--sk-fill4)] text-[var(--sk-label)] border-transparent"}`}
+                                >
+                                  <span>عرض جميع الأبواب</span>
+                                  <Check className={`w-3.5 h-3.5 ${activeChapterId === "all" ? "opacity-100 text-[var(--sk-accent)]" : "opacity-0"}`} />
+                                </button>
+                              )}
+                              {loadingChapters ? (
+                                <div className="py-8 flex items-center justify-center gap-2 text-xs font-bold text-[var(--sk-label2)]">
+                                  <SakeenahLineSpinner size={32} color="var(--sk-accent-bright)" label="جارٍ تحميل فهرس الأبواب" />
+                                  <span>جاري تحميل الفهرس...</span>
+                                </div>
+                              ) : (
+                                chapters.filter((ch) => !chapterSearchQuery.trim() || ch.title.toLowerCase().includes(chapterSearchQuery.trim().toLowerCase())).map((ch) => (
                                   <button
                                     key={ch.id}
-                                    onClick={() => {
-                                      handleChapterSelect(ch.id);
-                                      setShowChapterDrawer(false);
-                                    }}
-                                    className={`w-full p-2.5 rounded-[14px] text-right text-xs font-bold transition flex items-center justify-between border ${
-                                      activeChapterId === ch.id
-                                        ? "bg-[#deab65]/15 dark:bg-[var(--sk-accent-bright)]/15 text-[var(--sk-accent-deep)] border-[#deab65]/30 dark:border-[var(--sk-accent-bright)]/30"
-                                        : "hover:bg-[#e8dfd4]/45 dark:hover:bg-[var(--sk-ring-track)]/45 text-[var(--sk-label)] border-transparent"
-                                    }`}
+                                    onClick={() => { handleChapterSelect(ch.id); setShowChapterDrawer(false); }}
+                                    className={`w-full p-2.5 rounded-[8px] text-right text-xs font-bold transition flex items-center justify-between border ${activeChapterId === ch.id ? "bg-[var(--sk-selection)] text-[var(--sk-accent-deep)] border-[var(--sk-tint-border)]" : "hover:bg-[var(--sk-fill4)] text-[var(--sk-label)] border-transparent"}`}
                                   >
-                                    <div className="space-y-0.5 max-w-[85%] text-right">
+                                    <div className="space-y-0.5 max-w-[85%] text-right min-w-0">
                                       <span className="block truncate">{ch.title}</span>
-                                      {ch.hadithCount !== undefined && ch.hadithCount > 0 && (
-                                        <span className={`text-[9.5px] font-normal ${activeChapterId === ch.id ? "text-[var(--sk-accent-bright)]" : "text-[var(--sk-label2)]"}`}>
-                                          ({ch.hadithCount} أحاديث)
-                                        </span>
-                                      )}
+                                      {ch.hadithCount !== undefined && ch.hadithCount > 0 && <span className={`text-[9.5px] font-normal ${activeChapterId === ch.id ? "text-[var(--sk-accent)]" : "text-[var(--sk-label2)]"}`}>({ch.hadithCount} أحاديث)</span>}
                                     </div>
-                                    <Check className={`w-3.5 h-3.5 shrink-0 ${activeChapterId === ch.id ? "opacity-100 text-[var(--sk-accent-bright)]" : "opacity-0"}`} />
+                                    <Check className={`w-3.5 h-3.5 shrink-0 ${activeChapterId === ch.id ? "opacity-100 text-[var(--sk-accent)]" : "opacity-0"}`} />
                                   </button>
                                 ))
-                            )}
-                          </div>
-                        </motion.div>
-                      </>
-                    )}
-                  </AnimatePresence>
+                              )}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </>,
+                    document.body,
+                  )}
                 </div>
               </div>
             </div>
