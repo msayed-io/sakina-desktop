@@ -1628,7 +1628,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
                 <ArrowUp size={15} strokeWidth={2.5} />
               </motion.button>
             </form>
-            <div className="text-center mt-1.5 flex items-center justify-center gap-1 text-[10px] font-sans text-[#7f6a55]/80 dark:text-[var(--sk-label2)]/80 font-bold">
+            <div className="ai-composer-hint text-center mt-1.5 flex items-center justify-center gap-1 text-[10px] font-sans text-[#7f6a55]/80 dark:text-[var(--sk-label2)]/80 font-bold">
               <AlertCircle size={10} className="text-[var(--sk-accent)]" />
               <span>الإجابات تقتصر بدقة على القرآن الكريم والبخاري ومسلم.</span>
             </div>

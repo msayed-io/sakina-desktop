@@ -1749,68 +1749,102 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   سكينة AI — تخطيط سطح المكتب (v2.4.37)
+   سكينة AI — تخطيط سطح المكتب (v2.4.38)
 
-   السبب الجذري: الشاشة كانت مبنية على عمود الهاتف (max-w-[390px])، فورث
-   عنه كل شيء: التدرج السفلي صار شريطًا عموديًا بعرض 390px، وخيط المحادثة
-   بقي بمقاس سطر الهاتف. القواعد التالية تُعيد التوزيع للديسكتوب فقط:
-   نفس المواد، نفس الألوان، نفس التدرج الأصلي — الموضع والعرض وحدهما.
+   المصدر: المرجع المقيس بالبكسل (نافذة 1920 مأخوذة بدقة 2× ⇒ 960 CSS، نفس
+   مقاس نافذتنا). القياس: عمود القراءة 440 CSS (45.8%) — بطاقة السؤال 318
+   CSS (33.1% من النافذة، = 72% من العمود) ثابتة العرض ملتصقة بحدّ العمود
+   الأيسر ولا تلمس حافة النافذة.
+
+   القواعد كلها للديسكتوب فقط: لا لون جديد، ولا مادة جديدة، ولا تغيير تصميم.
    ═══════════════════════════════════════════════════════════════════════ */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] {
+  --ai-read: 480px;      /* عمود القراءة (المرجع 440 — زِدنا 40 لخطّنا الأصغر) */
+  --ai-bubble: 336px;    /* بطاقة السؤال: عرض ثابت لا يتبع طول النص (72% من العمود) */
   max-width: none;
   padding-inline: 0;
 }
 
-/* عمود القراءة: مقاس سطر سطح مكتب، موسّط */
-[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread,
+/* ── عمود القراءة: نصّ الرد وبطاقة السؤال داخل عرض واحد موسّط ───────── */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread {
+  width: 100%;
+  max-width: var(--ai-read);
+  margin-inline: auto;
+  padding-inline: 6px;
+}
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-stage {
   width: 100%;
   max-width: 760px;
   margin-inline: auto;
 }
-[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread {
-  padding-inline: 6px;
+
+/* ── بطاقة سؤال المستخدم: الجنب الأيسر كما كانت أصلًا، وعرض ثابت ────── */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-user-row {
+  width: var(--ai-bubble);
+  max-width: 100%;
+  flex: none;
+  margin-right: auto;   /* في RTL يدفعها إلى الجنب الأيسر — نفس سلوك الأصل */
+  margin-left: 0;
 }
 
-/* الحالة الفارغة: العنوان أعلى قليلًا من المنتصف ليترك مجالًا للشريط */
+/* ── الحالة الفارغة (بداية الشات) ──────────────────────────────────── */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-empty-stage {
   padding-top: 0;
   padding-bottom: 30vh;
 }
 
-/* التدرج الأصلي نفسه: من عمود هاتف إلى غسيل أفقي يتلاشى عند الحافتين */
+/* التدرج الأصلي نفسه (نفس اللون والشِّفافية) — لكنه الآن «تحت شريط الإدخال»
+   لا في أسفل الصفحة: يبدأ من حدّ الشريط ويتلاشى نزولًا وإلى الجانبين. */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
-  height: 55vh;
-  -webkit-mask-image: radial-gradient(115% 88% at 50% 100%, #000 0%, #000 44%, transparent 84%);
-  mask-image: radial-gradient(115% 88% at 50% 100%, #000 0%, #000 44%, transparent 84%);
+  top: calc(58% - 54px);
+  bottom: auto;
+  height: clamp(200px, 38vh, 330px);
+  background-image: radial-gradient(
+    58% 118% at 50% 14%,
+    color-mix(in srgb, #d8b27b 55%, transparent) 0%,
+    color-mix(in srgb, #d8b27b 26%, transparent) 42%,
+    transparent 74%
+  );
+  /* الحافتان العليا والسفلى تتلاشيان، فلا يظهر أي خطّ أفقي */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 66%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 66%, transparent 100%);
+}
+html[data-theme="dark"] [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
+  background-image: radial-gradient(
+    58% 118% at 50% 14%,
+    color-mix(in srgb, var(--sk-gold-mid) 55%, transparent) 0%,
+    color-mix(in srgb, var(--sk-gold-mid) 26%, transparent) 42%,
+    transparent 74%
+  );
 }
 
-/* شريط الإدخال: نفس التصميم، عرض سطح مكتب */
-[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-composer-shell {
-  max-width: 760px;
-}
-
-/* بلا محادثة: الشريط في منتصف الشاشة، والتدرج خلفه */
+/* الشريط: موسّط أفقيًا، ومكانه محسوب من مركز 58% بلا transform
+   (كي يمكن تثبيت السطر التحذيري في أسفل الصفحة). */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-composer-dock {
   bottom: auto;
-  top: 58%;
-  transform: translateY(-50%);
+  top: calc(58% - 28px);
+  transform: none;
   padding-bottom: 0;
 }
-[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-composer-backdrop {
-  opacity: 0;
+/* السطر التحذيري: أسفل الصفحة في بداية الشات، وتحت الشريط في المحادثة */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-composer-hint {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 22px;
+  margin-top: 0;
 }
 
-/* بداية محادثة: كل شيء يعود إلى أسفل الشاشة كما كان */
+/* ── المحادثة: لا تدرّج سلفي إطلاقًا، والشريط يعود لأسفل كما كان ───── */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-composer-backdrop {
+  opacity: 0;
+}
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="chat"] .ai-composer-dock {
   bottom: 0;
   top: auto;
   transform: none;
 }
 
-/* بطاقة سؤال المستخدم: تُحاذى إلى بداية السطر (يمين RTL) كما في المرجع،
-   فتبقى داخل العمود ولا تلتصق بحافته المقابلة. نفس المادة والمقاس. */
-[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-user-row {
-  margin-right: 0;
-  margin-left: auto;
+/* شريط الإدخال: نفس التصميم، عرض سطح مكتب (760) وموسّط */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-composer-shell {
+  max-width: 760px;
 }
