@@ -9,12 +9,14 @@ function isDesktopRuntime(): boolean {
   return Boolean((window as unknown as Record<string, unknown>)["__TAURI_INTERNALS__"]);
 }
 
-/**
- * عنوان العودة الأصلي المسجَّل في Supabase للتطبيق (نفس المستخدم في أندرويد).
- * على سطح المكتب لا يصح استخدام `<origin>/auth/callback` لأن أصل التطبيق هو
- * `http://tauri.localhost` ولا يخدم هذا المسار.
- */
+/** عنوان العودة الأصلي للمخطط الخاص، ويظل مستخدمًا للبريد والروابط غير OAuth. */
 export const NATIVE_AUTH_REDIRECT_URI = "com.sakeenah.app://auth/callback";
+/**
+ * صفحة handoff عامة واحدة فقط لـ Google OAuth على Windows.
+ * الصفحة تفتح المخطط الخاص داخل التطبيق ثم تعرض تأكيدًا أنيقًا في التبويبة.
+ */
+export const DESKTOP_OAUTH_REDIRECT_URI =
+  "https://sakina-design-transplant.vercel.app/desktop-oauth-callback.html";
 
 
 export type AuthUser = User;
@@ -38,7 +40,8 @@ export function ensureAuthConfigured(): void {
 /* ── الدخول عبر متصفح النظام (سطح المكتب) ───────────────────────────────
    WebView داخل التطبيق لا يملك كوكيز المستخدم، وجوجل ترفض المتصفحات المضمّنة.
    لذلك: نفتح رابط التفويض في Chrome/Edge، ويعود التطبيق عبر المخطّط
-   com.sakeenah.app://auth/callback (نفس المسجَّل في Supabase لأندرويد). */
+   com.sakeenah.app://auth/callback بعد صفحة handoff العامة؛ الصفحة تفتح المخطط
+   الخاص داخل التطبيق وتبقى كتأكيد للمستخدم في تبويبة المتصفح. */
 
 const OAUTH_EVENT = "sakina://oauth-callback";
 const OAUTH_WAIT_MS = 300_000;
@@ -246,7 +249,7 @@ export async function signInWithGoogle(): Promise<void> {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo: NATIVE_AUTH_REDIRECT_URI,
+        redirectTo: DESKTOP_OAUTH_REDIRECT_URI,
         skipBrowserRedirect: true,
         queryParams: { access_type: "offline", prompt: "select_account" },
       },

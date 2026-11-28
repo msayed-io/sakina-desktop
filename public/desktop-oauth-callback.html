@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#171717" />
+    <title>سَكِينَة — اكتمل تسجيل الدخول</title>
+    <style>
+      @font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+      @font-face { font-family: "Thmanyah Sans"; src: url("/fonts/thmanyahsans-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+      @font-face { font-family: "Thmanyah Serif Display"; src: url("/fonts/thmanyahserifdisplay-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+      :root { color-scheme: light dark; --bg: #f7f4ef; --surface: rgba(255,255,255,.78); --ink: #2b1a10; --muted: #786b61; --accent: #aa6d3e; --accent-strong: #87502d; --line: rgba(43,26,16,.12); --shadow: 0 24px 70px rgba(66,39,21,.14); }
+      @media (prefers-color-scheme: dark) { :root { --bg: #171717; --surface: rgba(35,35,35,.88); --ink: #f5eee6; --muted: #b4aaa2; --accent: #d99862; --accent-strong: #efb17d; --line: rgba(255,255,255,.10); --shadow: 0 24px 70px rgba(0,0,0,.30); } }
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; margin: 0; }
+      body { min-height: 100vh; overflow: hidden; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 34%), var(--bg); color: var(--ink); font-family: "Thmanyah Sans", system-ui, sans-serif; }
+      body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .25; background-image: radial-gradient(color-mix(in srgb, var(--ink) 12%, transparent) .65px, transparent .65px); background-size: 5px 5px; mask-image: linear-gradient(to bottom, transparent, black 28%, transparent 90%); }
+      main { min-height: 100vh; display: grid; place-items: center; padding: 34px 22px; }
+      .shell { width: min(100%, 640px); text-align: center; }
+      .brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; margin-bottom: clamp(54px, 12vh, 110px); }
+      .brand-mark { width: 34px; height: 34px; position: relative; display: grid; place-items: center; color: var(--accent); }
+      .brand-mark::before, .brand-mark::after { content: ""; position: absolute; width: 28px; height: 3px; border-radius: 99px; background: currentColor; transform: rotate(45deg); box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
+      .brand-mark::after { transform: rotate(-45deg); }
+      .brand-mark span { width: 8px; height: 8px; border-radius: 50%; background: currentColor; z-index: 1; box-shadow: 0 0 0 5px color-mix(in srgb, currentColor 14%, transparent); }
+      .brand-name { font-family: "Thmanyah Serif Display", Georgia, serif; font-size: 28px; font-weight: 700; letter-spacing: -.03em; }
+      .hero-icon { width: 88px; height: 88px; margin: 0 auto 30px; color: var(--accent); }
+      .hero-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+      h1 { margin: 0; font-family: "Thmanyah Serif Display", Georgia, serif; font-size: clamp(27px, 4vw, 39px); line-height: 1.35; font-weight: 700; }
+      p { margin: 13px auto 0; max-width: 520px; color: var(--muted); font-size: clamp(16px, 2vw, 19px); line-height: 1.95; }
+      .card { margin: 34px auto 0; padding: 20px 22px 22px; width: min(100%, 520px); border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow); backdrop-filter: blur(22px) saturate(130%); }
+      .button { display: inline-flex; align-items: center; justify-content: center; min-width: 164px; min-height: 50px; border: 0; border-radius: 15px; padding: 0 24px; color: #fffaf5; background: linear-gradient(135deg, var(--accent-strong), var(--accent)); font: 700 17px "Thmanyah Sans", system-ui, sans-serif; cursor: pointer; box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 27%, transparent); transition: transform .2s ease, box-shadow .2s ease; }
+      .button:hover { transform: translateY(-2px); box-shadow: 0 14px 28px color-mix(in srgb, var(--accent) 34%, transparent); }
+      .button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 4px; }
+      .hint { margin-top: 15px; font-size: 14px; line-height: 1.7; }
+      .status { min-height: 27px; margin-top: 16px; color: var(--muted); font-size: 14px; }
+      .error h1 { color: #b44d46; }
+      .error .hero-icon { color: #b44d46; }
+      iframe { position: absolute; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+      @media (max-width: 560px) { .brand { margin-bottom: 48px; } .card { border-radius: 20px; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="shell" id="screen" aria-live="polite">
+        <a class="brand" href="https://sakeenah.app" aria-label="سَكِينَة">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span class="brand-name">سَكِينَة</span>
+        </a>
+        <div class="hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 96 96"><rect x="15" y="12" width="66" height="48" rx="4"/><path d="M31 78h34M40 60v18M56 60v18M25 78h46"/><path d="m39 28 20 10-8 3 6 9-5 3-6-9-5 6z"/></svg>
+        </div>
+        <h1 id="title">أكمل تسجيل الدخول في تطبيق سَكِينَة</h1>
+        <p id="message">تم اختيار حسابك بنجاح. نعيدك الآن إلى تطبيق سَكِينَة لإكمال الدخول بأمان.</p>
+        <div class="card">
+          <button class="button" id="open-app" type="button">افتح سَكِينَة</button>
+          <div class="status" id="status" role="status"></div>
+          <p class="hint">يمكنك إغلاق هذه التبويبة بعد ظهور التطبيق.</p>
+        </div>
+      </section>
+    </main>
+    <iframe id="launcher" title="فتح تطبيق سَكِينَة" aria-hidden="true"></iframe>
+    <script>
+      (() => {
+        const nativeScheme = "com.sakeenah.app://auth/callback";
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const error = params.get("error_description") || params.get("error");
+        const title = document.getElementById("title");
+        const message = document.getElementById("message");
+        const status = document.getElementById("status");
+        const button = document.getElementById("open-app");
+        const screen = document.getElementById("screen");
+        const launcher = document.getElementById("launcher");
+        let callback = "";
+        if (code) {
+          const forwarded = new URLSearchParams();
+          for (const [key, value] of params) forwarded.set(key, value);
+          callback = nativeScheme + "?" + forwarded.toString();
+          window.history.replaceState({}, document.title, window.location.pathname + "?status=success");
+        }
+        const launch = () => {
+          if (!callback) return;
+          status.textContent = "يُفتح التطبيق الآن…";
+          launcher.src = callback;
+          window.setTimeout(() => { status.textContent = "تم إرسال النتيجة إلى سَكِينَة."; }, 850);
+        };
+        if (error || !code) {
+          screen.classList.add("error");
+          title.textContent = "تعذر إكمال تسجيل الدخول";
+          message.textContent = error ? "لم يكتمل تسجيل الدخول في Google. يمكنك العودة إلى التطبيق والمحاولة مرة أخرى." : "لم يصل رمز تسجيل الدخول من Google.";
+          button.textContent = "العودة إلى سَكِينَة";
+          status.textContent = "أغلق هذه التبويبة ثم أعد المحاولة من التطبيق.";
+        } else {
+          launch();
+        }
+        button.addEventListener("click", launch);
+      })();
+    </script>
+  </body>
+</html>
