@@ -2,6 +2,7 @@
 
 mod auth;
 mod hadith;
+mod sakeenah_ai;
 
 #[tauri::command]
 fn app_version() -> String { env!("CARGO_PKG_VERSION").to_string() }
@@ -55,6 +56,7 @@ pub fn run() {
             auth::open_external_url,
             auth::auth_log,
             auth::auth_diagnostics,
+            sakeenah_ai::sakeenah_ai_request,
             hadith::hadith_is_downloaded,
             hadith::hadith_delete_book,
             hadith::hadith_download_book,

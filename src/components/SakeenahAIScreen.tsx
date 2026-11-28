@@ -69,6 +69,50 @@ type WelcomeLine = {
 
 const HADITH_ATTACHMENT_STORAGE_KEY = "sakeenah_ai_hadith_attachments_v1";
 type StoredHadithAttachment = { content: string; attachment: HadithAttachmentContext };
+const IS_TAURI_RUNTIME = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+const NATIVE_AI_STREAM_EVENT = "sakina://sakeenah-ai-stream";
+
+type NativeAiStreamEvent =
+  | { type: "chunk"; data: string }
+  | { type: "complete" }
+  | { type: "error"; message: string; status?: number | null };
+
+async function requestDesktopSakeenahAi(args: {
+  url: string;
+  apiKey: string;
+  accessToken: string;
+  body: string;
+}): Promise<string> {
+  const [{ invoke }, { listen }] = await Promise.all([
+    import("@tauri-apps/api/core"),
+    import("@tauri-apps/api/event"),
+  ]);
+
+  return new Promise<string>((resolve, reject) => {
+    let payload = "";
+    let settled = false;
+    let cleanup: (() => void) | null = null;
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup?.();
+      callback();
+    };
+
+    void listen<NativeAiStreamEvent>(NATIVE_AI_STREAM_EVENT, (event) => {
+      const nativeEvent = event.payload;
+      if (nativeEvent.type === "chunk") payload += nativeEvent.data;
+      else if (nativeEvent.type === "complete") finish(() => resolve(payload));
+      else finish(() => reject(new Error(nativeEvent.message)));
+    }).then((unlisten) => {
+      cleanup = unlisten;
+      return invoke("sakeenah_ai_request", args);
+    }).catch((error) => {
+      finish(() => reject(error instanceof Error ? error : new Error(String(error))));
+    });
+  });
+}
+
 const readStoredHadithAttachments = (conversationId: string): StoredHadithAttachment[] => {
   try {
     const raw = localStorage.getItem(`${HADITH_ATTACHMENT_STORAGE_KEY}:${conversationId}`);
@@ -944,23 +988,35 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
         throw new Error("يجب تسجيل الدخول أولًا لاستخدام سكينة AI.");
       }
 
-      const res = await fetch(`${normalizedSupabaseUrl}/functions/v1/sakeenah-ai`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: supabaseKey,
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ conversationId, message: trimmed, stream: true, ...(attachmentSnapshot ? { hadithContext: attachmentSnapshot } : {}) }),
-      });
+      const requestBody = JSON.stringify({ conversationId, message: trimmed, stream: true, ...(attachmentSnapshot ? { hadithContext: attachmentSnapshot } : {}) });
+      let nativeResponse: string | null = null;
+      let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+      if (IS_TAURI_RUNTIME) {
+        nativeResponse = await requestDesktopSakeenahAi({
+          url: `${normalizedSupabaseUrl}/functions/v1/sakeenah-ai`,
+          apiKey: supabaseKey,
+          accessToken: session.access_token,
+          body: requestBody,
+        });
+      } else {
+        const res = await fetch(`${normalizedSupabaseUrl}/functions/v1/sakeenah-ai`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: supabaseKey,
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: requestBody,
+        });
 
-      if (!res.ok) {
-        throw new Error("Failed to call Sakeenah AI");
+        if (!res.ok) {
+          throw new Error(`Failed to call Sakeenah AI (HTTP ${res.status})`);
+        }
+        reader = res.body?.getReader() ?? null;
       }
 
-      const reader = res.body?.getReader();
       const decoder = new TextDecoder("utf-8");
-      if (!reader) {
+      if (!reader && nativeResponse === null) {
         throw new Error("Response body is not readable");
       }
 
@@ -981,7 +1037,11 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
       let streamComplete = false;
 
       while (true) {
-        const { value, done } = await reader.read();
+        const isNativeResponse = nativeResponse !== null;
+        const { value, done } = nativeResponse !== null
+          ? { value: new TextEncoder().encode(nativeResponse), done: false }
+          : await reader!.read();
+        nativeResponse = null;
         if (done) break;
 
         buffer += decoder.decode(value, { stream: true });
@@ -1014,6 +1074,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
             }
           }
         }
+        if (isNativeResponse) break;
       }
 
       if (!streamComplete || !accumulatedContent.trim()) throw new Error("AI stream ended without a confirmed response");
