@@ -13,10 +13,11 @@ function isDesktopRuntime(): boolean {
 export const NATIVE_AUTH_REDIRECT_URI = "com.sakeenah.app://auth/callback";
 /**
  * صفحة handoff عامة واحدة فقط لـ Google OAuth على Windows.
- * الصفحة تفتح المخطط الخاص داخل التطبيق ثم تعرض تأكيدًا أنيقًا في التبويبة.
+ * يمررها Workflow البناء من متغير Vercel الخاص بـDesktop بعد معرفة النطاق.
+ * الرجوع إلى المخطط الخاص يحافظ على تسجيل الدخول إذا لم يُضبط المتغير بعد.
  */
 export const DESKTOP_OAUTH_REDIRECT_URI =
-  "https://sakina-design-transplant.vercel.app/desktop-oauth-callback.html";
+  import.meta.env.VITE_DESKTOP_OAUTH_REDIRECT_URI?.trim() || NATIVE_AUTH_REDIRECT_URI;
 
 
 export type AuthUser = User;

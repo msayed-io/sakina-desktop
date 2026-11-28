@@ -47,12 +47,31 @@ https://<project-ref>.supabase.co/functions/v1/quran-reflection
 
 ## Vercel
 
+هذا المستودع قابل للنشر كواجهة Vercel مستقلة لنسخة Sakina Desktop. تستضيف Vercel
+واجهة الويب وصفحة `desktop-oauth-callback.html` فقط؛ أما Tauri/Rust ومثبتات Windows
+فتُبنى عبر GitHub Actions ولا تُنشر كخدمة Rust داخل Vercel.
+
+في مشروع Vercel المرتبط بهذا المستودع استخدم الإعدادات التالية:
+
+```text
+Framework Preset: Vite
+Build Command: npm run build
+Output Directory: dist
+Install Command: npm ci
+Root Directory: .
+```
+
 أضف المتغيرات العامة التالية إلى Vercel ثم أعد بناء Production Deployment:
 
 ```text
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_public_key
+VITE_DESKTOP_OAUTH_REDIRECT_URI=https://your-desktop-project.vercel.app/desktop-oauth-callback.html
 ```
+
+بعد إنشاء نطاق Desktop الفعلي، يُضاف العنوان نفسه فقط إلى Supabase Auth Redirect URLs،
+ثم يُحفظ كمتغير Repository/Environment باسم `DESKTOP_OAUTH_REDIRECT_URI` في GitHub
+حتى تستخدمه نسخة Windows أثناء البناء. لا تضع نطاق Android أو Sakina Pro هنا.
 
 لا تضف `GEMINI_API_KEY` أو `GOOGLE_CLIENT_SECRET` أو `SUPABASE_SERVICE_ROLE_KEY` إلى Vercel.
 
