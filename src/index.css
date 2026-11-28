@@ -1752,15 +1752,14 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
    سكينة AI — تخطيط سطح المكتب (v2.4.38)
 
    المصدر: المرجع المقيس بالبكسل (نافذة 1920 مأخوذة بدقة 2× ⇒ 960 CSS، نفس
-   مقاس نافذتنا). القياس: عمود القراءة 440 CSS (45.8%) — بطاقة السؤال 318
-   CSS (33.1% من النافذة، = 72% من العمود) ثابتة العرض ملتصقة بحدّ العمود
-   الأيسر ولا تلمس حافة النافذة.
+   مقاس نافذتنا). التخطيط هنا متجاوب: عمود القراءة يصل إلى 760 CSS مع
+   هوامش مريحة، وبطاقة السؤال تتمدد نسبيًا بدل أن تحتفظ بمقاس mobile.
 
    القواعد كلها للديسكتوب فقط: لا لون جديد، ولا مادة جديدة، ولا تغيير تصميم.
    ═══════════════════════════════════════════════════════════════════════ */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] {
-  --ai-read: 480px;      /* عمود القراءة (المرجع 440 — زِدنا 40 لخطّنا الأصغر) */
-  --ai-bubble: 336px;    /* بطاقة السؤال: عرض ثابت لا يتبع طول النص (72% من العمود) */
+  --ai-read: min(760px, calc(100vw - 160px)); /* عرض هادئ مع هوامش ثابتة على الشاشات الكبيرة */
+  --ai-bubble: clamp(360px, 52%, 500px);      /* بطاقة السؤال لا تعود بمقاس mobile */
   max-width: none;
   padding-inline: 0;
 }
@@ -1771,6 +1770,11 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
   max-width: var(--ai-read);
   margin-inline: auto;
   padding-inline: 6px;
+}
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread .sakeenah-md-flow p,
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread .sakeenah-md-flow li {
+  font-size: 15px;
+  line-height: 1.95;
 }
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-stage {
   width: 100%;
@@ -1796,25 +1800,26 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
 /* التدرج الأصلي نفسه (نفس اللون والشِّفافية) — لكنه الآن «تحت شريط الإدخال»
    لا في أسفل الصفحة: يبدأ من حدّ الشريط ويتلاشى نزولًا وإلى الجانبين. */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
-  top: calc(58% - 54px);
-  bottom: auto;
-  height: clamp(200px, 38vh, 330px);
+  top: auto;
+  bottom: 24px;
+  height: clamp(240px, 34vh, 340px);
   background-image: radial-gradient(
-    58% 118% at 50% 14%,
-    color-mix(in srgb, #d8b27b 55%, transparent) 0%,
-    color-mix(in srgb, #d8b27b 26%, transparent) 42%,
-    transparent 74%
+    ellipse 48% 46% at 50% 82%,
+    color-mix(in srgb, #d8b27b 42%, transparent) 0%,
+    color-mix(in srgb, #d8b27b 22%, transparent) 30%,
+    color-mix(in srgb, #d8b27b 8%, transparent) 52%,
+    transparent 76%
   );
-  /* الحافتان العليا والسفلى تتلاشيان، فلا يظهر أي خطّ أفقي */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 66%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 66%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%);
 }
 html[data-theme="dark"] [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
   background-image: radial-gradient(
-    58% 118% at 50% 14%,
-    color-mix(in srgb, var(--sk-gold-mid) 55%, transparent) 0%,
-    color-mix(in srgb, var(--sk-gold-mid) 26%, transparent) 42%,
-    transparent 74%
+    ellipse 48% 46% at 50% 82%,
+    color-mix(in srgb, var(--sk-gold-mid) 42%, transparent) 0%,
+    color-mix(in srgb, var(--sk-gold-mid) 22%, transparent) 30%,
+    color-mix(in srgb, var(--sk-gold-mid) 8%, transparent) 52%,
+    transparent 76%
   );
 }
 
