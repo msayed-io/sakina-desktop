@@ -47,21 +47,25 @@ https://<project-ref>.supabase.co/functions/v1/quran-reflection
 
 ## Vercel
 
-هذا المستودع قابل للنشر كواجهة Vercel مستقلة لنسخة Sakina Desktop. تستضيف Vercel
-واجهة الويب وصفحة `desktop-oauth-callback.html` فقط؛ أما Tauri/Rust ومثبتات Windows
-فتُبنى عبر GitHub Actions ولا تُنشر كخدمة Rust داخل Vercel.
+هذا المستودع يحتوي على صفحة Vercel مستقلة لخدمة OAuth الخاصة بنسخة Sakina Desktop.
+لتجنب كشف نسخة الويب على نطاق OAuth، يجب إنشاء مشروع Vercel منفصل لهذا الغرض
+ويكون **Root Directory = `public`**. عندها تُخدم صفحة
+`desktop-oauth-callback.html` والخطوط اللازمة فقط، بينما تبقى Tauri/Rust ومثبتات
+Windows في GitHub Actions ولا تُنشر كخدمة Rust داخل Vercel.
 
-في مشروع Vercel المرتبط بهذا المستودع استخدم الإعدادات التالية:
+في مشروع Vercel الخاص بصفحة callback استخدم الإعدادات التالية:
 
 ```text
-Framework Preset: Vite
-Build Command: npm run build
-Output Directory: dist
-Install Command: npm ci
-Root Directory: .
+Root Directory: public
+Framework Preset: Other
+Build Command: اتركه فارغًا
+Output Directory: اتركه فارغًا
+Install Command: اتركه فارغًا
 ```
 
-أضف المتغيرات العامة التالية إلى Vercel ثم أعد بناء Production Deployment:
+لا يحتاج مشروع callback إلى متغيرات بيئة؛ فهو صفحة HTML ثابتة لا تتصل بـSupabase
+ولا تستقبل أو تخزن جلسات المستخدم. أما إذا أُريد نشر نسخة الويب لاحقًا في مشروع
+منفصل، فتضاف له المتغيرات العامة التالية ثم يُعاد بناء Production Deployment:
 
 ```text
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -69,7 +73,8 @@ VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_public_key
 VITE_DESKTOP_OAUTH_REDIRECT_URI=https://your-desktop-project.vercel.app/desktop-oauth-callback.html
 ```
 
-بعد إنشاء نطاق Desktop الفعلي، يُضاف العنوان نفسه فقط إلى Supabase Auth Redirect URLs،
+بعد إنشاء نطاق Desktop الفعلي، يكون عنوان OAuth هو
+`https://<desktop-callback-domain>/desktop-oauth-callback.html`. يُضاف العنوان نفسه فقط إلى Supabase Auth Redirect URLs،
 ثم يُحفظ كمتغير Repository/Environment باسم `DESKTOP_OAUTH_REDIRECT_URI` في GitHub
 حتى تستخدمه نسخة Windows أثناء البناء. لا تضع نطاق Android أو Sakina Pro هنا.
 
