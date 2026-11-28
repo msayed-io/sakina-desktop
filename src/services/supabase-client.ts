@@ -5,9 +5,14 @@ const PRODUCTION_SUPABASE_URL = "https://vmidpocwksqdvsyrvcog.supabase.co";
 const configuredSupabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
 const isPlaceholderUrl = !configuredSupabaseUrl || /your-project|replace[-_ ]?me/i.test(configuredSupabaseUrl);
 const supabaseUrl = isPlaceholderUrl ? PRODUCTION_SUPABASE_URL : configuredSupabaseUrl;
-const supabaseKey =
-  (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ??
-  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined);
+const publishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim();
+const anonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+const isDesktopRuntime =
+  typeof window !== "undefined" && Boolean((window as unknown as Record<string, unknown>)["__TAURI_INTERNALS__"]);
+/* Windows OAuth token exchange must use the legacy public anon key. The current
+   publishable key is valid for the project, but released desktop builds have
+   returned 401 at /auth/v1/token while Android and the web flow remain healthy. */
+const supabaseKey = isDesktopRuntime ? anonKey ?? publishableKey : publishableKey ?? anonKey;
 
 let client: SupabaseClient | null = null;
 
