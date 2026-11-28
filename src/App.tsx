@@ -1056,13 +1056,14 @@ function AuthenticatedApp() {
     startTransition(() => setActiveTab("sakeenah-ai"));
   }, []);
 
+  /* الخروج: الواجهة تخرج فورًا، وإبطال الجلسة يكتمل في الخلفية.
+     سابقًا كان `await signOut()` يسبق تحديث الواجهة، وsignOut ينتظر نداء
+     الشبكة/قفل المصادقة — فبدا الزر بطيئًا وغير موثوق في شاشتي الدخول
+     وتنزيل القرآن (القياس: auth-js _signOut ⇒ admin.signOut قبل المحو المحلي). */
   const handleSignOut = useCallback(async () => {
-    try {
-      await signOut();
-    } finally {
-      setCurrentUser(null);
-      setActiveTab("main");
-    }
+    setCurrentUser(null);
+    setActiveTab("main");
+    await signOut().catch(() => undefined);
   }, []);
 
   const handleOpenAsmaAlHusna = useCallback(() => {

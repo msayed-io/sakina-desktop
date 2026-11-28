@@ -1071,14 +1071,14 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
   };
 
   return (
-    <div dir="rtl" data-sakeenah-ai-screen="true" className="mx-auto w-full max-w-[390px] px-5 pt-0 pb-4 font-sans bg-[var(--sk-bg)] h-screen relative flex flex-col overflow-hidden">
+    <div dir="rtl" data-sakeenah-ai-screen="true" data-ai-mode={messages.length === 0 ? "empty" : "chat"} className="ai-screen mx-auto w-full max-w-[390px] px-5 pt-0 pb-4 font-sans bg-[var(--sk-bg)] h-screen relative flex flex-col overflow-hidden">
       
       {/* Background soft ambient shapes */}
       <div className="absolute top-[-20%] right-[-10%] w-[300px] h-[300px] bg-[#b88a4f]/5 dark:bg-[var(--sk-accent)]/5 rounded-full blur-[120px] pointer-events-none" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[250px] h-[250px] bg-[#deab65]/5 dark:bg-[var(--sk-accent-bright)]/5 rounded-full blur-[100px] pointer-events-none" />
         {messages.length === 0 && (
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[38vh] bg-gradient-to-t from-[#d8b27b]/55 dark:from-[var(--sk-gold-mid)]/55 via-[#d8b27b]/20 dark:via-[var(--sk-gold-mid)]/20 to-transparent"
+            className="ai-empty-glow pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[38vh] bg-gradient-to-t from-[#d8b27b]/55 dark:from-[var(--sk-gold-mid)]/55 via-[#d8b27b]/20 dark:via-[var(--sk-gold-mid)]/20 to-transparent"
             aria-hidden="true"
           />
         )}
@@ -1320,7 +1320,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
       <div className="flex-1 flex flex-col justify-between relative z-10 overflow-hidden">
         
         {messages.length === 0 ? (
-          <div className="flex-1 overflow-hidden pt-24 pb-28">
+          <div className="ai-empty-stage flex-1 overflow-hidden pt-24 pb-28">
             <AnimatePresence mode="wait">
               <motion.div
                 key={welcomeLineIndex}
@@ -1342,7 +1342,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
           </div>
         ) : (
           /* Active Chat Thread */
-          <div ref={chatContainerRef} className="flex-1 overflow-y-auto px-1 pt-24 pb-36 space-y-4 scrollbar-thin hide-scrollbar">
+          <div ref={chatContainerRef} className="ai-thread flex-1 overflow-y-auto px-1 pt-24 pb-36 space-y-4 scrollbar-thin hide-scrollbar">
             {messages.map((m, idx) => {
               if (m.role === "error") return (
                 <div key={m.id} role="alert" className="ai-chat-error" dir="rtl">
@@ -1364,7 +1364,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
                   className="w-full"
                 >
                   <div
-                    className={isUser ? "mr-auto max-w-[85%]" : "w-full"}
+                    className={isUser ? "ai-user-row mr-auto max-w-[85%]" : "w-full"}
                   >
                     {!isUser && (
                       <div className="flex items-center gap-1.5 mb-2 text-[11px] font-display font-black text-[var(--sk-accent)] select-none">
@@ -1574,7 +1574,7 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
 
         {/* ── BACKGROUND UNDER INPUT BAR ── */}
         <div
-          className={`fixed inset-x-0 bottom-0 z-10 pointer-events-none h-28 ${
+          className={`ai-composer-backdrop fixed inset-x-0 bottom-0 z-10 pointer-events-none h-28 ${
             messages.length === 0
               ? "bg-gradient-to-t from-[#d8b27b]/55 dark:from-[var(--sk-gold-mid)]/55 via-[#d8b27b]/20 dark:via-[var(--sk-gold-mid)]/20 to-transparent"
               : "bg-gradient-to-t from-[var(--sk-bg)] via-[#ece7de]/80 dark:via-[var(--sk-bg)]/80 to-transparent"
@@ -1582,8 +1582,8 @@ export const SakeenahAIScreen = React.memo(function SakeenahAIScreen({ onBack, u
         />
 
         {/* ── FLOATING INPUT FIELD BAR ── */}
-        <div className="fixed inset-x-0 bottom-0 z-20 flex justify-center pointer-events-none px-4 pb-4">
-          <div className="w-full max-w-[390px] pointer-events-auto">
+        <div className="ai-composer-dock fixed inset-x-0 bottom-0 z-20 flex justify-center pointer-events-none px-4 pb-4">
+          <div className="ai-composer-shell w-full max-w-[390px] pointer-events-auto">
             {hadithAttachment && (
               <HadithAttachmentChip
                 attachment={hadithAttachment}

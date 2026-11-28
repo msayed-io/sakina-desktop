@@ -1747,3 +1747,70 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
 [data-sakina-desktop-runtime="true"] .hadith-reader-pagination {
   grid-column: 1 / -1;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   سكينة AI — تخطيط سطح المكتب (v2.4.37)
+
+   السبب الجذري: الشاشة كانت مبنية على عمود الهاتف (max-w-[390px])، فورث
+   عنه كل شيء: التدرج السفلي صار شريطًا عموديًا بعرض 390px، وخيط المحادثة
+   بقي بمقاس سطر الهاتف. القواعد التالية تُعيد التوزيع للديسكتوب فقط:
+   نفس المواد، نفس الألوان، نفس التدرج الأصلي — الموضع والعرض وحدهما.
+   ═══════════════════════════════════════════════════════════════════════ */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] {
+  max-width: none;
+  padding-inline: 0;
+}
+
+/* عمود القراءة: مقاس سطر سطح مكتب، موسّط */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread,
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-stage {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-thread {
+  padding-inline: 6px;
+}
+
+/* الحالة الفارغة: العنوان أعلى قليلًا من المنتصف ليترك مجالًا للشريط */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-empty-stage {
+  padding-top: 0;
+  padding-bottom: 30vh;
+}
+
+/* التدرج الأصلي نفسه: من عمود هاتف إلى غسيل أفقي يتلاشى عند الحافتين */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
+  height: 55vh;
+  -webkit-mask-image: radial-gradient(115% 88% at 50% 100%, #000 0%, #000 44%, transparent 84%);
+  mask-image: radial-gradient(115% 88% at 50% 100%, #000 0%, #000 44%, transparent 84%);
+}
+
+/* شريط الإدخال: نفس التصميم، عرض سطح مكتب */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-composer-shell {
+  max-width: 760px;
+}
+
+/* بلا محادثة: الشريط في منتصف الشاشة، والتدرج خلفه */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-composer-dock {
+  bottom: auto;
+  top: 58%;
+  transform: translateY(-50%);
+  padding-bottom: 0;
+}
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="empty"] .ai-composer-backdrop {
+  opacity: 0;
+}
+
+/* بداية محادثة: كل شيء يعود إلى أسفل الشاشة كما كان */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"][data-ai-mode="chat"] .ai-composer-dock {
+  bottom: 0;
+  top: auto;
+  transform: none;
+}
+
+/* بطاقة سؤال المستخدم: تُحاذى إلى بداية السطر (يمين RTL) كما في المرجع،
+   فتبقى داخل العمود ولا تلتصق بحافته المقابلة. نفس المادة والمقاس. */
+[data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-user-row {
+  margin-right: 0;
+  margin-left: auto;
+}

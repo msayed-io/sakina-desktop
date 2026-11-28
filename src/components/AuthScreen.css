@@ -442,3 +442,14 @@ html:not([data-theme="dark"]) .sa-av {
   opacity: 0.75;
   word-break: break-word;
 }
+
+/* ── سطح المكتب: رفع بطاقة المصادقة فوق شريط سحب النافذة ────────────────
+   السبب الجذري: `.sakina-window-titlebar` عنصر ثابت بارتفاع 60px و z-index 30
+   يغطي الصف العلوي. `.sa-screen` ينشئ سياق تكديس (`isolation: isolate`) بـ
+   z-index تلقائي، فورثته .sa-top (z=40) بلا أثر: كل أبناء البطاقة يُرسمون
+   تحت الشريط، ولهذا كان زر الرجوع يستقبل السحب لا النقر (قياس:
+   elementFromPoint ⇒ sakina-window-titlebar). الرفع هنا بنفس سلّم طبقات
+   التطبيق (صفوف الصفحات 40) وبلا أي تغيير في المادة أو المقاسات. */
+[data-sakina-desktop-runtime="true"] .sa-screen {
+  z-index: 40;
+}

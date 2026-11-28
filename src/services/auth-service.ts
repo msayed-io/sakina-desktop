@@ -2,6 +2,7 @@ import type { AuthChangeEvent, Session, SupabaseClient, User } from "@supabase/s
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase-client";
+import { clearSession } from "./storage-service";
 
 /** غلاف Tauri: سطح المكتب الحقيقي (وليس معاينة المتصفح). */
 function isDesktopRuntime(): boolean {
@@ -341,10 +342,33 @@ export async function updateDisplayName(name: string): Promise<AuthUser> {
   return data.user;
 }
 
+/* ── الخروج ─────────────────────────────────────────────────────────────
+   السبب الجذري (قياس من auth-js): `_signOut` يستدعي admin.signOut (طلب شبكة
+   إلى /logout) وهو ماسك قفل `navigator.locks` **قبل** أن يمسح الجلسة محليًا.
+   فإذا تأخّرت الشبكة أو كان القفل مشغولًا، لا يتغيّر شيء على الشاشة — وهو
+   بالضبط ما يظهر كـ«زر الخروج لا يعمل بسرعة ولا بدقة».
+   العلاج: محاولة الإبطال على الخادم لا تحجب المحو المحلي. إن لم تُحسم خلال
+   700ms نمسح الجلسة من الذاكرة والتخزين فورًا (نفس نتيجة signOut المحلي)،
+   ويُترك الإبطال البعيد يكمل في الخلفية. */
+const SIGN_OUT_LOCAL_BUDGET_MS = 700;
+
 export async function signOut(): Promise<void> {
   ensureAuthConfigured();
-  const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
-  if (error) throw error;
+  const client = getSupabaseClient();
+  const remote = client.auth.signOut({ scope: "local" });
+  const settled = await Promise.race([
+    remote.then(() => true, () => true),
+    new Promise<boolean>((resolve) => setTimeout(() => resolve(false), SIGN_OUT_LOCAL_BUDGET_MS)),
+  ]);
+  if (settled) return;
+
+  const auth = client.auth as unknown as { _removeSession?: () => Promise<void> };
+  try {
+    await auth._removeSession?.();
+  } finally {
+    await clearSession();
+  }
+  void remote.catch(() => undefined);
 }
 
 export async function getCurrentSession(): Promise<AuthSession | null> {
