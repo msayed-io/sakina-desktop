@@ -4,7 +4,18 @@
   "installCommand": "true",
   "buildCommand": "true",
   "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/login",
+      "destination": "/auth",
+      "permanent": true
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/auth",
+      "destination": "/desktop-oauth-callback.html"
+    },
     {
       "source": "/login/popup-google-auth",
       "destination": "/desktop-oauth-callback.html"
