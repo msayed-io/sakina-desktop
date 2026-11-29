@@ -4,8 +4,8 @@ import { APP_VERSES } from "./appVerses";
 
 export const backgrounds: Record<PrayerKey, string> = {
   fajr: "/images/prayers/fajr.webp",
-  sunrise: "/images/prayers/sunrise.jpg",
-  dhuhr: "/images/prayers/dhuhr.png",
+  sunrise: "/images/prayers/sunrise.webp",
+  dhuhr: "/images/prayers/dhuhr.webp",
   asr: "/images/prayers/asr.webp",
   maghrib: "/images/prayers/maghrib.webp",
   isha: "/images/prayers/isha.webp",
