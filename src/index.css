@@ -1797,29 +1797,29 @@ html[data-theme="dark"] .ai-chat-error { color:#ffe9e5; background:#4c211e; }
   padding-bottom: 30vh;
 }
 
-/* التدرج الأصلي نفسه (نفس اللون والشِّفافية) — لكنه الآن «تحت شريط الإدخال»
-   لا في أسفل الصفحة: يبدأ من حدّ الشريط ويتلاشى نزولًا وإلى الجانبين. */
+/* هالة البداية: مركزها يطابق مركز خانة الإدخال نفسها، مثل المرجع البصري؛
+   تمتد خلف الشريط إلى الأسفل والجوانب ثم تتلاشى بلا بقعة منفصلة أسفل الصفحة. */
 [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
-  top: auto;
-  bottom: 24px;
-  height: clamp(240px, 34vh, 340px);
+  top: calc(58% - 170px);
+  bottom: auto;
+  height: clamp(300px, 38vh, 360px);
   background-image: radial-gradient(
-    ellipse 48% 46% at 50% 82%,
-    color-mix(in srgb, #d8b27b 42%, transparent) 0%,
-    color-mix(in srgb, #d8b27b 22%, transparent) 30%,
-    color-mix(in srgb, #d8b27b 8%, transparent) 52%,
-    transparent 76%
+    ellipse at center,
+    color-mix(in srgb, #d8b27b 30%, transparent) 0%,
+    color-mix(in srgb, #d8b27b 17%, transparent) 34%,
+    color-mix(in srgb, #d8b27b 7%, transparent) 56%,
+    transparent 82%
   );
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 72%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 78%, transparent 100%);
 }
 html[data-theme="dark"] [data-sakina-desktop-runtime="true"] [data-sakeenah-ai-screen="true"] .ai-empty-glow {
   background-image: radial-gradient(
-    ellipse 48% 46% at 50% 82%,
-    color-mix(in srgb, var(--sk-gold-mid) 42%, transparent) 0%,
-    color-mix(in srgb, var(--sk-gold-mid) 22%, transparent) 30%,
-    color-mix(in srgb, var(--sk-gold-mid) 8%, transparent) 52%,
-    transparent 76%
+    ellipse at center,
+    color-mix(in srgb, var(--sk-gold-mid) 30%, transparent) 0%,
+    color-mix(in srgb, var(--sk-gold-mid) 17%, transparent) 34%,
+    color-mix(in srgb, var(--sk-gold-mid) 7%, transparent) 56%,
+    transparent 82%
   );
 }
 
