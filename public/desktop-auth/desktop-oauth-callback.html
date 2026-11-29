@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>سكينة — إتمام تسجيل الدخول</title>
+<!-- معاينة فقط: عند الدمج تُحذف هذه الخطوط الخارجية وتُستعمل خطوط سكينة المحلية الرسمية -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#ece7de;--tx:#2b1a10;--mut:#7f6a55;--gold:#b88a4f;--gold2:#d9b87e;--line:rgba(43,26,16,.14);--btn1:#f6e8cb;--btn2:#e7cc9e;--btntx:#2b1a10;--scr:#f8f4ed;--bz1:#fbf8f2;--bz2:#d3cabb;--st1:#e8e1d4;--st2:#cdc4b4;--g1:rgba(255,255,255,.92);--g2:rgba(255,255,255,.55);--ring:rgba(184,138,79,.2);--shadow:rgba(43,26,16,.28);--cur:#2b1a10;--curs:#fff;--tint:rgba(255,255,255,.6);--bgring:rgba(184,138,79,.12);--ease:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--tx:#f5f0e6;--mut:rgba(235,235,245,.6);--gold:#e3c99b;--gold2:#f3e2bd;--line:rgba(255,255,255,.1);--btn1:#f3e8cf;--btn2:#e6d4ad;--btntx:#17120b;--scr:#09090a;--bz1:#3d3d42;--bz2:#16161a;--st1:#2d2d31;--st2:#151517;--g1:rgba(255,255,255,.13);--g2:rgba(255,255,255,.03);--ring:rgba(227,201,155,.15);--shadow:rgba(0,0,0,.75);--cur:#f5f0e6;--curs:#000;--tint:rgba(227,201,155,.07);--bgring:rgba(227,201,155,.07)}}
+:root[data-theme="dark"]{--bg:#000;--tx:#f5f0e6;--mut:rgba(235,235,245,.6);--gold:#e3c99b;--gold2:#f3e2bd;--line:rgba(255,255,255,.1);--btn1:#f3e8cf;--btn2:#e6d4ad;--btntx:#17120b;--scr:#09090a;--bz1:#3d3d42;--bz2:#16161a;--st1:#2d2d31;--st2:#151517;--g1:rgba(255,255,255,.13);--g2:rgba(255,255,255,.03);--ring:rgba(227,201,155,.15);--shadow:rgba(0,0,0,.75);--cur:#f5f0e6;--curs:#000;--tint:rgba(227,201,155,.07);--bgring:rgba(227,201,155,.07)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-rows:auto 1fr;overflow:hidden;background:var(--bg);color:var(--tx);font-family:"Thmanyah Sans","IBM Plex Sans Arabic",system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(60% 55% at 50% 36%,var(--tint),transparent 72%);pointer-events:none}
+header{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:10px;padding-top:32px}
+header svg{width:20px;height:20px;fill:var(--gold)}
+header b{font:600 23px/1.4 "Thmanyah Serif Display","Thmanyah Sans","IBM Plex Sans Arabic",serif}
+main{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px 60px}
+.art{width:min(410px,78vw);height:auto;overflow:visible}
+h1{margin:34px 0 0;font-size:24px;font-weight:600;line-height:1.5}
+p{margin:12px 0 0;max-width:480px;font-size:14.5px;line-height:2;color:var(--mut)}
+p b{font-weight:600;color:var(--tx)}
+.btn{position:relative;margin-top:30px;height:44px;padding:0 32px;border:0;border-radius:999px;background:linear-gradient(180deg,var(--btn1),var(--btn2));color:var(--btntx);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.35),0 10px 26px -12px var(--shadow);transition:transform .25s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.rise{animation:rise .7s var(--ease) backwards;animation-delay:calc(var(--i)*70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ripple{transform-box:fill-box;transform-origin:center;animation:rp 1.8s ease-out 1.4s 1;opacity:0}
+@keyframes rp{0%{transform:scale(.5);opacity:.5}100%{transform:scale(2.6);opacity:0}}
+@media (max-width:640px){h1{font-size:20px}p{font-size:14px}}
+@media (prefers-reduced-motion:reduce){.rise,.ripple{animation:none}.ripple{opacity:0}}
+[data-qf-rim]>.qf-specular-rim{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;margin:0;border-radius:0;pointer-events:none;z-index:3;background:none;opacity:calc(clamp(0,var(--rim,1),1)*var(--qf-rim-layer,1)*var(--qf-rim-accessibility,1))}
+@media (prefers-reduced-transparency:reduce){:root{--qf-rim-accessibility:.5}}
+</style>
+</head>
+<body>
+<header class="rise" style="--i:0">
+ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2 6.100 6.500 2.900-6.500 2.900-2 6.100-2-6.100-6.500-2.900 6.500-2.900z"/></svg>
+ <b>سَكِينَة</b>
+</header>
+<main>
+ <svg class="art rise" style="--i:1" viewBox="0 0 360 300" role="img" aria-label="رسم يوضح فتح تطبيق سكينة على سطح المكتب">
+  <defs>
+   <linearGradient id="bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bz1)"/><stop offset="1" style="stop-color:var(--bz2)"/></linearGradient>
+   <linearGradient id="st" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--st2)"/><stop offset=".5" style="stop-color:var(--st1)"/><stop offset="1" style="stop-color:var(--st2)"/></linearGradient>
+   <linearGradient id="ns" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".32"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+   <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--g1)"/><stop offset="1" style="stop-color:var(--g2)"/></linearGradient>
+   <linearGradient id="sh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".15"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--gold2)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient>
+   <radialGradient id="gs"><stop offset="0" style="stop-color:var(--shadow)"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+   <clipPath id="sc"><rect x="38" y="32" width="284" height="180" rx="11"/></clipPath>
+  </defs>
+  <ellipse cx="180" cy="274" rx="136" ry="8" fill="url(#gs)"/>
+  <path d="M166 220h28l5 42h-38z" fill="url(#st)"/>
+  <rect x="166" y="220" width="28" height="12" fill="url(#ns)"/>
+  <rect x="120" y="261" width="120" height="8" rx="4" fill="url(#st)"/>
+  <path d="M128 262h104" stroke="#fff" stroke-opacity=".35" stroke-linecap="round"/>
+  <rect x="30" y="24" width="300" height="196" rx="19" fill="url(#bz)" stroke="var(--line)"/>
+  <path d="M52 25.500h256" stroke="#fff" stroke-opacity=".5" stroke-linecap="round"/>
+  <rect x="34" y="28" width="292" height="188" rx="15" fill="#000" fill-opacity=".94"/>
+  <circle cx="180" cy="30" r="1.100" fill="#fff" fill-opacity=".28"/>
+  <rect x="38" y="32" width="284" height="180" rx="11" fill="var(--scr)"/>
+  <g clip-path="url(#sc)">
+   <rect x="118" y="70" width="124" height="104" rx="16" fill="var(--scr)"/>
+   <rect x="118" y="70" width="124" height="104" rx="16" fill="url(#gl)" stroke="var(--gold)" stroke-opacity=".38"/>
+   <path d="M136 71.500h88" stroke="#fff" stroke-opacity=".55" stroke-linecap="round"/>
+   <g fill="var(--gold)" fill-opacity=".55"><circle cx="232" cy="81" r="2"/><circle cx="225" cy="81" r="2"/><circle cx="218" cy="81" r="2"/></g>
+   <rect x="152" y="116" width="56" height="12" rx="6" fill="url(#gd)"/>
+   <path d="M38 32h150L88 212H38z" fill="url(#sh)"/>
+  </g>
+  <circle class="ripple" cx="198" cy="122" r="4" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+  <g transform="translate(198 122) scale(.9)"><path d="M0 0v17l4.600-4.100 3.100 7.200 2.600-1.100-3.100-7.100H13z" fill="var(--cur)" stroke="var(--curs)" stroke-width="1.400" stroke-linejoin="round"/></g>
+ </svg>
+ <h1 class="rise" style="--i:2">تمّ التحقق بنجاح</h1>
+ <p class="rise" style="--i:3">نُعيدك الآن إلى تطبيق سكينة لإتمام تسجيل الدخول. وإن لم يُفتح التطبيق تلقائيًا، فاضغط <b>«المتابعة إلى سكينة»</b>، ثم يمكنك إغلاق هذه الصفحة.</p>
+ <button class="btn glass cap rise" style="--i:4" id="open">المتابعة إلى سكينة</button>
+</main>
+<script>
+/*RIM-START*/
+const IDENTITY=[1,0,0,1];
+const multiply=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3]];
+function intensity(nx,ny){const dot=-(nx+ny)/Math.SQRT2;return .06+.54*Math.max(0,dot)**6+.28*Math.max(0,-dot)**6}
+function boundary(x,y,w,h,radius){
+ const r=Math.max(0,Math.min(radius,w/2,h/2));
+ const px=x-w/2,py=y-h/2,qx=Math.abs(px)-(w/2-r),qy=Math.abs(py)-(h/2-r);
+ const ox=Math.max(qx,0),oy=Math.max(qy,0),length=Math.hypot(ox,oy);
+ const distance=Math.min(Math.max(qx,qy),0)+length-r;
+ const nx=length>0?Math.sign(px)*ox/length:qx>qy?Math.sign(px):0;
+ const ny=length>0?Math.sign(py)*oy/length:qx>qy?0:Math.sign(py);
+ return {distance,nx,ny};
+}
+function sampleRim(x,y,w,h,r,m=IDENTITY,dpr=1){
+ const {distance,nx,ny}=boundary(x,y,w,h,r);
+ const det=m[0]*m[3]-m[1]*m[2];
+ if(Math.abs(det)<1e-8)return {coverage:0,intensity:0};
+ const sx=(m[3]*nx-m[1]*ny)/det,sy=(-m[2]*nx+m[0]*ny)/det;
+ const norm=Math.hypot(sx,sy);
+ if(!norm)return {coverage:0,intensity:0};
+ const d=distance/norm,aa=1/dpr;
+ const coverage=Math.max(0,Math.min(1,.5-(Math.abs(d+.5)-.5)/aa));
+ return {coverage,intensity:intensity(sx/norm,sy/norm)};
+}
+function rasterRim(w,h,r,m=IDENTITY,dpr=1){
+ const scale=Math.max(Math.hypot(m[0],m[1]),Math.hypot(m[2],m[3]),.01);
+ const pw=Math.max(1,Math.ceil(w*dpr*scale-1e-4)),ph=Math.max(1,Math.ceil(h*dpr*scale-1e-4));
+ const pixels=new Uint8ClampedArray(pw*ph*4);
+ const det=Math.abs(m[0]*m[3]-m[1]*m[2]);
+ if(det<1e-8)return {pixels,width:pw,height:ph};
+ const inverseBound=Math.hypot(...m)/det,band=(1+1/dpr)*inverseBound;
+ const radius=Math.max(0,Math.min(r,w/2,h/2));
+ for(let row=0;row<ph;row++){
+  const y=(row+.5)*h/ph,dy=Math.max(radius-y,y-(h-radius),0);
+  const outer=radius-Math.sqrt(Math.max(0,(radius+band)**2-dy*dy));
+  const inner=Math.max(band,radius-Math.sqrt(Math.max(0,Math.max(0,radius-band)**2-dy*dy)));
+  const full=y<band||y>h-band||dy>Math.max(0,radius-band);
+  const left=Math.max(0,Math.floor(outer*pw/w)),leftEnd=Math.min(pw,Math.ceil(inner*pw/w));
+  const right=Math.max(leftEnd,Math.floor((w-inner)*pw/w)),rightEnd=Math.min(pw,Math.ceil((w-outer)*pw/w));
+  for(let col=full?0:left;col<(full?pw:rightEnd);col++){
+   if(!full&&col>=leftEnd&&col<right){col=right-1;continue}
+   const s=sampleRim((col+.5)*w/pw,y,w,h,radius,m,dpr);
+   if(!s.coverage)continue;
+   const at=(row*pw+col)*4;
+   pixels[at]=pixels[at+1]=pixels[at+2]=255;
+   pixels[at+3]=Math.round(255*s.coverage*s.intensity);
+  }
+ }
+ return {pixels,width:pw,height:ph};
+}
+/*RIM-END*/
+const TARGET='.glass.cap,.glass.circle';
+function angle(v){const n=parseFloat(v)||0;return v.endsWith('turn')?n*2*Math.PI:v.endsWith('rad')?n:n*Math.PI/180}
+function linear(el){
+ let result=IDENTITY;
+ for(let node=el;node;node=node.parentElement){
+  const st=getComputedStyle(node),t=new DOMMatrix(st.transform==='none'?undefined:st.transform);
+  const v=st.scale&&st.scale!=='none'?st.scale.split(/\s+/).map(Number):[1];
+  const a=angle(st.rotate||'0'),c=Math.cos(a),s=Math.sin(a);
+  result=multiply(multiply([c,s,-s,c],multiply([v[0],0,0,v[1]??v[0]],[t.a,t.b,t.c,t.d])),result);
+ }
+ return result;
+}
+function observeRims(){
+ const owners=new Map();let stopped=false,raf=0;
+ function draw(el,o){
+  if(!el.isConnected||!el.getClientRects().length)return;
+  const st=getComputedStyle(el),w=parseFloat(st.width)||el.offsetWidth,h=parseFloat(st.height)||el.offsetHeight;
+  if(w<=0||h<=0)return;
+  const rad=st.borderTopLeftRadius;
+  const r=Math.min(w/2,h/2,rad.endsWith('%')?parseFloat(rad)*Math.min(w,h)/100:parseFloat(rad)||0);
+  const m=linear(el),dpr=devicePixelRatio||1;
+  const key=[w,h,r,dpr,...m].map(n=>n.toFixed(5)).join('|');
+  if(key===o.key)return;
+  const f=rasterRim(w,h,r,m,dpr);
+  o.canvas.width=f.width;o.canvas.height=f.height;
+  const cx=o.canvas.getContext('2d');if(!cx)return;
+  cx.putImageData(new ImageData(f.pixels,f.width,f.height),0,0);o.key=key;
+ }
+ const refresh=()=>{if(!stopped)owners.forEach((o,el)=>draw(el,o))};
+ const resize=new ResizeObserver(es=>{for(const e of es){const o=owners.get(e.target);if(o)draw(e.target,o)}});
+ function discover(){
+  for(const [el,o] of owners)if(!el.isConnected||!el.matches(TARGET)){resize.unobserve(el);o.canvas.remove();el.removeAttribute('data-qf-rim');owners.delete(el)}
+  document.querySelectorAll(TARGET).forEach(el=>{
+   const ex=owners.get(el);
+   if(ex){if(ex.canvas.parentElement!==el)el.append(ex.canvas);return}
+   const canvas=document.createElement('canvas');canvas.className='qf-specular-rim';canvas.setAttribute('aria-hidden','true');
+   el.setAttribute('data-qf-rim','single');el.append(canvas);
+   const o={canvas,key:''};owners.set(el,o);resize.observe(el);draw(el,o);
+  });
+ }
+ const mutation=new MutationObserver(recs=>{
+  if(stopped)return;let structural=false;const dirty=new Set();
+  for(const r of recs){
+   const t=r.target;if(t instanceof HTMLCanvasElement)continue;
+   if(r.type==='childList'){if([...r.addedNodes,...r.removedNodes].some(n=>!(n instanceof HTMLCanvasElement)))structural=true}
+   else if(t instanceof HTMLElement){
+    if(r.attributeName==='class'||r.attributeName==='aria-selected')structural=true;
+    for(const el of owners.keys())if(el===t||t.contains(el))dirty.add(el);
+   }
+  }
+  if(structural)discover();
+  for(const el of dirty){const o=owners.get(el);if(o)draw(el,o)}
+ });
+ mutation.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['style','class','aria-selected','hidden','dir']});
+ const animated=new Set();
+ function animate(){
+  raf=0;if(stopped)return;let active=false;
+  for(const [el,o] of owners){
+   let moving=false;
+   for(let n=el;n;n=n.parentElement)if(n.getAnimations().some(a=>a.playState==='running')){moving=true;break}
+   if(moving||animated.has(el))draw(el,o);
+   if(moving){animated.add(el);active=true}else animated.delete(el);
+  }
+  if(active)raf=requestAnimationFrame(animate);
+ }
+ const wake=()=>{if(!raf)raf=requestAnimationFrame(animate)};
+ const ends=['transitionend','transitioncancel','animationend','animationcancel'];
+ document.addEventListener('transitionrun',wake,true);document.addEventListener('animationstart',wake,true);
+ ends.forEach(n=>document.addEventListener(n,refresh,true));
+ addEventListener('resize',refresh);document.fonts?.ready.then(()=>{if(!stopped){discover();refresh()}});
+ discover();
+ return ()=>{stopped=true;cancelAnimationFrame(raf);resize.disconnect();mutation.disconnect();
+  document.removeEventListener('transitionrun',wake,true);document.removeEventListener('animationstart',wake,true);
+  ends.forEach(n=>document.removeEventListener(n,refresh,true));removeEventListener('resize',refresh);
+  owners.forEach((o,el)=>{o.canvas.remove();el.removeAttribute('data-qf-rim')});owners.clear()};
+}
+
+observeRims();
+</script>
+
+<script>
+/* Sakina Desktop OAuth handoff: behavior only; visual markup is unchanged. */
+(() => {
+  const nativeScheme = "com.sakeenah.app://auth/callback";
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  const error = params.get("error_description") || params.get("error");
+  const callback = code ? `${nativeScheme}?${params.toString()}` : "";
+  let frame;
+  const openApp = () => {
+    if (!callback || error) return;
+    frame ||= Object.assign(document.createElement("iframe"), {
+      hidden: true,
+      title: "Sakina Desktop OAuth handoff",
+    });
+    if (!frame.isConnected) document.body.appendChild(frame);
+    frame.src = callback;
+  };
+  document.getElementById("open")?.addEventListener("click", openApp);
+  if (callback && !error) window.setTimeout(openApp, 180);
+})();
+</script>
+</body>
+</html>

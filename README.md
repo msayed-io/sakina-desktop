@@ -49,14 +49,14 @@ https://<project-ref>.supabase.co/functions/v1/quran-reflection
 
 هذا المستودع يحتوي على صفحة Vercel مستقلة لخدمة OAuth الخاصة بنسخة Sakina Desktop.
 لتجنب كشف نسخة الويب على نطاق OAuth، يجب إنشاء مشروع Vercel منفصل لهذا الغرض
-ويكون **Root Directory = `public`**. عندها تُخدم صفحة
+ويكون **Root Directory = `public/desktop-auth`**. عندها تُخدم صفحة
 `desktop-oauth-callback.html` والخطوط اللازمة فقط، بينما تبقى Tauri/Rust ومثبتات
 Windows في GitHub Actions ولا تُنشر كخدمة Rust داخل Vercel.
 
 في مشروع Vercel الخاص بصفحة callback استخدم الإعدادات التالية:
 
 ```text
-Root Directory: public
+Root Directory: public/desktop-auth
 Framework Preset: Other
 Build Command: اتركه فارغًا
 Output Directory: اتركه فارغًا
