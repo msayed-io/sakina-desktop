@@ -218,6 +218,9 @@ observeRims();
   const code = params.get("code");
   const error = params.get("error_description") || params.get("error");
   const callback = code ? `${nativeScheme}?${params.toString()}` : "";
+  if (code && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
   let frame;
   const openApp = () => {
     if (!callback || error) return;
