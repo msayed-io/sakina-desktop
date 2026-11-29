@@ -3,5 +3,11 @@
   "framework": null,
   "installCommand": "true",
   "buildCommand": "true",
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/login/popup-google-auth",
+      "destination": "/desktop-oauth-callback.html"
+    }
+  ]
 }

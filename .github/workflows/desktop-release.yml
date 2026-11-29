@@ -18,7 +18,7 @@ env:
   VITE_SUPABASE_URL: https://vmidpocwksqdvsyrvcog.supabase.co
   VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_6oJeyINnye5Sn6m8wLkxIPQ_-5ogMkzI
   VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZtaWRwb2N3a3NxZHZzeXJ2Y29nIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMTY5MTQsImV4cCI6MjA5OTY5MjkxNH0.qV5pEOTKvG4vmJ39T12H9vFsKXCX--JIEfPXdy2a0HI
-  VITE_DESKTOP_OAUTH_REDIRECT_URI: https://sakina-desktop.vercel.app/desktop-oauth-callback.html
+  VITE_DESKTOP_OAUTH_REDIRECT_URI: https://sakina-desktop.vercel.app/login/popup-google-auth
 
 jobs:
   validate:
