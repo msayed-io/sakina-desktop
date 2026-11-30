@@ -1,0 +1,78 @@
+/* =============================================================================
+   Mushaf fold engine — host plane (donor `10-host-shadow-reference.css`).
+   Namespaced to `.mushaf-fold-*`: no `html`, `body`, `#wrap`, `#gl` or `#hit`
+   rule is imported, and nothing here can restyle the reader's pages or text.
+   ============================================================================= */
+
+/* The maker's signature on the cover. The donor asked for a family called
+   "Sakina Cover Title", which it shipped as an 81,988-byte font that was not
+   delivered. By explicit decision the app's OWN identity face is used instead:
+   `/fonts/thmanyahserifdisplay-Black.woff2` — byte-for-byte the same family the
+   home screen paints the word «سَكِينَة» with (`font-display font-black`, 900).
+   The file's sha256 is in fact identical to the donor's missing asset, so this
+   is the same typeface the donor intended, taken from our repository. */
+@font-face {
+  font-family: 'Sakina Cover Title';
+  src: url('/fonts/thmanyahserifdisplay-Black.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+/* The host plane. `pointer-events: none` is absolute: the engine never owns a
+   click, a tap or a long-press. Gestures are arbitrated by the reader and only
+   horizontal drags are forwarded. */
+.mushaf-fold-host {
+  position: absolute;
+  z-index: 0;
+  direction: ltr;
+  pointer-events: none;
+  contain: layout paint;
+}
+
+.mushaf-fold-host::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  left: var(--mushaf-fold-glow, 5%);
+  right: var(--mushaf-fold-glow, 5%);
+  bottom: -1.4%;
+  height: 3%;
+  border-radius: 50%;
+  background: rgba(43, 26, 16, 0.18);
+  filter: blur(11px);
+}
+
+[data-theme='dark'] .mushaf-fold-host::before {
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.mushaf-fold-host[data-cover-closed='true']::before {
+  display: none;
+}
+
+.mushaf-fold-canvas {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+
+/* Off-screen staging box for the reader's own page renderer. It is the real
+   page, laid out at the real size, only moved out of sight so it can be
+   sampled. Nothing about it is visible or interactive. */
+.mushaf-surface-stage {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mushaf-fold-host::before {
+    display: none;
+  }
+}
