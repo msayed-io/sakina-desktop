@@ -56,6 +56,8 @@ export interface EngineHost {
   canvas: HTMLCanvasElement;
   /** The element that owns pointer gestures (the caller's own hit plane). */
   hit: HTMLElement;
+  /** Ancestor that receives events bubbling from the native reader page DOM. */
+  eventRoot?: HTMLElement;
   /** Renders a page surface at a given sampling density; null = not ready. */
   paint: (key: PageKey, pixelWidth: number, pixelHeight: number) => CanvasImageSource | null;
   /** Sizes that the cover painter needs, in device pixels. */

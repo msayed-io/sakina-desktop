@@ -1,26 +1,39 @@
 /**
- * Feature flag for the transplanted fold engine.
- *
- * Default: OFF. The engine is only ever mounted when this returns true, and it
- * is read once at mount so flipping it back can never leave a half-drawn book.
- * Nothing else in the reader imports the engine, the surface provider or the
- * cover painter unless the flag is on (they are dynamically imported).
+ * Runtime switches for the reader's integrated physical Mushaf surface.
+ * Both are enabled unless explicitly set to "0" so existing installs receive
+ * the integrated experience; either can be disabled locally for rollback.
  */
 export const MUSHAF_FOLD_FLAG_KEY = 'sakina_mushaf_fold_engine';
+export const MUSHAF_COVER_FLAG_KEY = 'sakina_mushaf_cover';
 
-export function isMushafFoldEnabled(): boolean {
+function isEnabled(key: string): boolean {
   try {
-    return localStorage.getItem(MUSHAF_FOLD_FLAG_KEY) === '1';
+    return localStorage.getItem(key) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
-export function setMushafFoldEnabled(enabled: boolean): void {
+function setEnabled(key: string, enabled: boolean): void {
   try {
-    if (enabled) localStorage.setItem(MUSHAF_FOLD_FLAG_KEY, '1');
-    else localStorage.removeItem(MUSHAF_FOLD_FLAG_KEY);
+    localStorage.setItem(key, enabled ? '1' : '0');
   } catch {
-    /* storage is optional; the flag simply stays off */
+    /* The in-memory default remains enabled if storage is unavailable. */
   }
+}
+
+export function isMushafFoldEnabled(): boolean {
+  return isEnabled(MUSHAF_FOLD_FLAG_KEY);
+}
+
+export function setMushafFoldEnabled(enabled: boolean): void {
+  setEnabled(MUSHAF_FOLD_FLAG_KEY, enabled);
+}
+
+export function isMushafCoverEnabled(): boolean {
+  return isEnabled(MUSHAF_COVER_FLAG_KEY);
+}
+
+export function setMushafCoverEnabled(enabled: boolean): void {
+  setEnabled(MUSHAF_COVER_FLAG_KEY, enabled);
 }

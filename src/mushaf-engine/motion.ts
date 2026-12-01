@@ -23,6 +23,7 @@ export interface MotionDeps {
   book: BookApi;
   draw: () => void;
   onSettle: () => void;
+  canTurn: (dir: 1 | -1) => boolean;
   onFail: (reason: 'surface-error') => void;
 }
 
@@ -37,10 +38,11 @@ export interface MotionApi {
   accepts: (target: EventTarget | null) => boolean;
 }
 
-const IGNORE = 'input, textarea, select, button, a, [role="button"], [contenteditable="true"], [data-mushaf-native]';
+const IGNORE = 'input, textarea, select, button, a, [role="button"], [contenteditable="true"]';
 
-export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionApi {
+export function createMotion({ st, book, draw, onSettle, canTurn }: MotionDeps): MotionApi {
   const hit = st.host.hit;
+  const eventRoot = st.host.eventRoot ?? hit;
   let drag: null | {
     id: number;
     x: number;
@@ -80,6 +82,7 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
   const tick = (now: number) => {
     const dt = Math.min(0.033, (now - last) / 1000);
     last = now;
+    let settledAny = false;
     st.act.forEach((l) => {
       if (l.drag && l.raw !== undefined) l.tg += (l.raw - l.tg) * (1 - Math.exp(-dt * 45));
       const om = l.drag ? 34 : st.reduced ? 60 : l.w;
@@ -104,7 +107,7 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
         st.act.delete(l);
         const settled = l.tg;
         st.fl = settled ? l.k + 1 : l.k;
-        onSettle();
+        settledAny = true;
       }
     });
     if (!st.act.size) {
@@ -112,18 +115,20 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
         st.pendingLayout = false;
         run = false;
         book.layout({ width: st.W, height: st.H, dpr: st.dpr });
+        if (settledAny) onSettle();
         return;
       }
       book.canvasBounds(false);
     }
     book.refresh();
+    if (settledAny) onSettle();
     draw();
     if (st.act.size) requestAnimationFrame(tick);
     else run = false;
   };
 
   const turn = (dir: 1 | -1, speed = 9.5) => {
-    if (st.act.size) return;
+    if (st.act.size || !canTurn(dir)) return;
     const [lo, hi] = book.bounds();
     const k = dir > 0 ? (st.fl < hi ? st.fl : -1) : (st.fl > lo ? st.fl - 1 : -1);
     if (k < 0) return;
@@ -157,6 +162,8 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
   const onDown = (e: PointerEvent) => {
     if (drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     if (!accepts(e.target)) return;
+    const box = hit.getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return;
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, e0: 0, lf: null, dead: false, hist: [] };
     captured = false;
   };
@@ -177,6 +184,10 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
       }
       const [lo, hi] = book.bounds();
       const dir = dx > 0 ? 1 : -1;
+      if (!canTurn(dir)) {
+        drag.dead = true;
+        return;
+      }
       const k = dir > 0 ? (st.fl < hi ? st.fl : -1) : (st.fl > lo ? st.fl - 1 : -1);
       if (k < 0) {
         drag.dead = true;
@@ -246,7 +257,13 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
     kick();
   };
 
-  const onUp = (e: PointerEvent) => end(e);
+  const onUp = (e: PointerEvent) => {
+    if (drag?.lf) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    end(e);
+  };
   const onCancel = (e: PointerEvent) => end(e, true);
   const onLost = (e: PointerEvent) => end(e, true);
   const onBlur = () => end({}, true);
@@ -273,14 +290,14 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
     }
   };
 
-  hit.addEventListener('pointerdown', onDown);
-  hit.addEventListener('pointermove', onMove);
-  hit.addEventListener('pointerup', onUp);
-  hit.addEventListener('pointercancel', onCancel);
-  hit.addEventListener('lostpointercapture', onLost);
+  eventRoot.addEventListener('pointerdown', onDown);
+  eventRoot.addEventListener('pointermove', onMove);
+  eventRoot.addEventListener('pointerup', onUp);
+  eventRoot.addEventListener('pointercancel', onCancel);
+  eventRoot.addEventListener('lostpointercapture', onLost);
   window.addEventListener('blur', onBlur);
   window.addEventListener('keydown', onKeyDown);
-  hit.addEventListener('wheel', onWheel, { passive: true });
+  eventRoot.addEventListener('wheel', onWheel, { passive: true });
 
   return {
     kick,
@@ -290,14 +307,14 @@ export function createMotion({ st, book, draw, onSettle }: MotionDeps): MotionAp
     isSettled: () => st.act.size === 0,
     accepts,
     dispose: () => {
-      hit.removeEventListener('pointerdown', onDown);
-      hit.removeEventListener('pointermove', onMove);
-      hit.removeEventListener('pointerup', onUp);
-      hit.removeEventListener('pointercancel', onCancel);
-      hit.removeEventListener('lostpointercapture', onLost);
+      eventRoot.removeEventListener('pointerdown', onDown);
+      eventRoot.removeEventListener('pointermove', onMove);
+      eventRoot.removeEventListener('pointerup', onUp);
+      eventRoot.removeEventListener('pointercancel', onCancel);
+      eventRoot.removeEventListener('lostpointercapture', onLost);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('keydown', onKeyDown);
-      hit.removeEventListener('wheel', onWheel);
+      eventRoot.removeEventListener('wheel', onWheel);
       drag = null;
     },
   };

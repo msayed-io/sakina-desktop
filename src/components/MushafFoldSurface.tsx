@@ -1,200 +1,369 @@
-/**
- * Flag-gated fold surface.
- *
- * This component is the ONLY place the reader meets the transplanted engine.
- * It is never mounted unless `isMushafFoldEnabled()` is true (default off), and
- * the engine, the surface provider and the cover painter are all dynamically
- * imported so a disabled flag costs nothing at runtime.
- *
- * Responsibilities, and nothing else:
- *   • keep the reader's page renderer alive as a hidden staging box (the source
- *     of truth for layout and text);
- *   • prepare the surfaces the next turn needs BEFORE the turn can start;
- *   • own the canvas and the engine lifecycle;
- *   • report the settled spread back to the reader so the reader commits its
- *     own navigation (the engine never writes reading state).
- */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import type { MushafSpreadPlan } from '@/services/MushafSpreadPlanner';
 import type { MushafPageTheme } from '@/components/MushafPageRenderer';
+import type { SurfaceProvider } from '@/mushaf-surface/surfaceProvider';
 import SurfaceStage, { type SurfaceStageHandle } from '@/mushaf-surface/SurfaceStage';
 import { publicAssetUrl } from '@/utils/publicAssetUrl';
 import '@/mushaf-engine/mushaf-fold.css';
 
-export const NATIVE_RATIO = 17 / 27.75;
 const PAGE_COUNT = 604;
+const COVER_ART = publicAssetUrl('images/mushaf/cover-medallion.png');
+const HEADER_FRAME = publicAssetUrl('images/quran/surah-header-frame.webp');
+
+interface FoldApi {
+  setPage: (pageId: number) => void;
+  next: () => void;
+  previous: () => void;
+  closeBook: () => void;
+  canTurn: (dir: 1 | -1) => boolean;
+  refreshPages: (keys: number[]) => void;
+  layout: (width: number, height: number, dpr: number) => void;
+  draw: () => void;
+  isSettled: () => boolean;
+  dispose: () => void;
+}
+
+export interface FoldNavigation {
+  next: () => void;
+  previous: () => void;
+  closeBook: () => void;
+  canTurn: (direction: 'next' | 'previous') => boolean;
+  isSettled: () => boolean;
+}
 
 interface Props {
   plan: MushafSpreadPlan;
   theme: MushafPageTheme;
-  /** Reader-owned palette, so the cover uses the app's tokens, not the donor's. */
+  themeRevision: string;
+  pageBackground: string;
   coverTokens: { dark: boolean; board: [number, number, number]; stamp: [number, number, number]; lining: string };
+  coverEnabled: boolean;
+  highlightedVerseKey: string | null;
+  selectedVerseKey: string | null;
+  playingVerseKey: string | null;
+  eventRootRef: RefObject<HTMLElement | null>;
   onSettledPage: (pageId: number) => void;
   onUnavailable: (reason: 'context-lost' | 'surface-error' | 'unsupported') => void;
+  onReady: (ready: boolean) => void;
+  onNavigationReady: (navigation: FoldNavigation | null) => void;
 }
 
-interface FoldApi {
-  setPage: (page: number) => void;
-  next: () => void;
-  previous: () => void;
-  dispose: () => void;
+function pageWindow(plan: MushafSpreadPlan): number[] {
+  const center = plan.mode === 'spread' ? plan.anchorPage : plan.activePage;
+  const radius = plan.mode === 'spread' ? 4 : 2;
+  const start = Math.max(1, center - radius);
+  const end = Math.min(PAGE_COUNT, center + radius);
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 }
 
-export default function MushafFoldSurface({ plan, theme, coverTokens, onSettledPage, onUnavailable }: Props) {
+function hostBox(plan: MushafSpreadPlan) {
+  if (plan.mode === 'single') {
+    const slot = plan.slots[0];
+    return { left: slot.left, top: slot.top, width: plan.pageWidth, height: plan.pageHeight };
+  }
+  const left = Math.min(...plan.slots.map((slot) => slot.left));
+  const right = Math.max(...plan.slots.map((slot) => slot.left + slot.width));
+  const center = (left + right) / 2;
+  return {
+    left: center - plan.pageWidth,
+    top: Math.min(...plan.slots.map((slot) => slot.top)),
+    width: plan.pageWidth * 2,
+    height: plan.pageHeight,
+  };
+}
+
+export default function MushafFoldSurface({
+  plan,
+  theme,
+  themeRevision,
+  pageBackground,
+  coverTokens,
+  coverEnabled,
+  highlightedVerseKey,
+  selectedVerseKey,
+  playingVerseKey,
+  eventRootRef,
+  onSettledPage,
+  onUnavailable,
+  onReady,
+  onNavigationReady,
+}: Props) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<SurfaceStageHandle | null>(null);
   const engineRef = useRef<FoldApi | null>(null);
+  const providerRef = useRef<SurfaceProvider | null>(null);
+  const boardCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const latestPlanRef = useRef(plan);
+  const lastEnginePageRef = useRef(plan.activePage);
+  const visualKeyRef = useRef('');
+  const lastVisualKeyRef = useRef('');
+  const themeRef = useRef(theme);
+  const themeRevisionRef = useRef(themeRevision);
+  const pageBackgroundRef = useRef(pageBackground);
+  const coverTokensRef = useRef(coverTokens);
+  const callbacksRef = useRef({ onSettledPage, onUnavailable, onReady, onNavigationReady });
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState({ width: 0, height: 0, dpr: 1 });
 
+  latestPlanRef.current = plan;
+  themeRef.current = theme;
+  themeRevisionRef.current = themeRevision;
+  pageBackgroundRef.current = pageBackground;
+  coverTokensRef.current = coverTokens;
+  callbacksRef.current = { onSettledPage, onUnavailable, onReady, onNavigationReady };
   const mode = plan.mode === 'spread' ? 'spread' : 'single';
+  const box = useMemo(() => hostBox(plan), [plan]);
+  const visualKey = JSON.stringify([
+    themeRevision,
+    pageBackground,
+    highlightedVerseKey,
+    selectedVerseKey,
+    playingVerseKey,
+  ]);
+  visualKeyRef.current = visualKey;
 
-  const pageBox = useMemo(() => {
-    if (!size.width || !size.height) return { pw: 0, ph: 0 };
-    const pw = mode === 'spread'
-      ? Math.min(size.width / 2, size.height * NATIVE_RATIO)
-      : Math.min(size.width, size.height * NATIVE_RATIO);
-    return { pw, ph: pw / NATIVE_RATIO };
-  }, [mode, size.width, size.height]);
-
-  /* ---- host rectangle, measured once per resize ---- */
   useEffect(() => {
-    const el = hostRef.current;
-    if (!el) return undefined;
+    const host = hostRef.current;
+    if (!host) return undefined;
     const measure = () => {
-      const rect = el.getBoundingClientRect();
-      setSize({ width: rect.width, height: rect.height, dpr: Math.min(window.devicePixelRatio || 1, 3) });
+      const rect = host.getBoundingClientRect();
+      const next = {
+        width: rect.width,
+        height: rect.height,
+        dpr: Math.min(window.devicePixelRatio || 1, 3),
+      };
+      setSize((current) => (
+        current.width === next.width && current.height === next.height && current.dpr === next.dpr
+          ? current
+          : next
+      ));
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    observer.observe(host);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [box.height, box.left, box.top, box.width]);
 
-  /* ---- engine bootstrap ---- */
+  /* Prepare native renderer surfaces before WebGL can draw or accept a turn. */
   useEffect(() => {
-    if (!pageBox.pw || !canvasRef.current || !hostRef.current || engineRef.current) return undefined;
+    if (!size.width || !size.height || !canvasRef.current || !hostRef.current || engineRef.current) return undefined;
     let cancelled = false;
-    let dispose: (() => void) | undefined;
+    const controller = new AbortController();
+    let provider: SurfaceProvider | null = null;
+    let engine: FoldApi | null = null;
 
-    (async () => {
+    const boot = async () => {
       const [{ createFoldEngine }, { createSurfaceProvider }] = await Promise.all([
         import('@/mushaf-engine/engine'),
         import('@/mushaf-surface/surfaceProvider'),
       ]);
-      if (cancelled || !canvasRef.current || !hostRef.current) return;
-
+      if (cancelled) return;
       const stage = stageRef.current;
-      if (!stage) return;
+      const host = hostRef.current;
+      const eventRoot = eventRootRef.current;
+      if (!stage || !host || !eventRoot || !canvasRef.current) throw new Error('reader-host-not-ready');
 
       const boardCanvas = document.createElement('canvas');
       boardCanvas.width = 64;
       boardCanvas.height = 104;
-      const bctx = boardCanvas.getContext('2d');
-      if (bctx) {
-        bctx.fillStyle = coverTokens.lining;
-        bctx.fillRect(0, 0, 64, 104);
-      }
-
-      const provider = createSurfaceProvider({
-        stage: {
-          acquire: (pageId, w, h, signal) => stage.acquire(pageId, w, h, signal),
-          release: (pageId) => stage.release(pageId),
-        },
-        background: () => (coverTokens.dark ? '#181412' : '#f7f2ea'),
-        images: () => ({ 'surah-header-frame.webp': '' }),
-        themeRevision: () => (coverTokens.dark ? 'dark' : 'light'),
-        fontRevision: () => 'qcf-v2',
-        maxEntries: 6,
-      });
-
-      const scale = size.dpr;
-      const keyFor = (page: number) => provider.keyFor(page, pageBox.pw, pageBox.ph, scale);
-
-      const surfaceFor = (key: number) => {
-        if (key === 0) return boardCanvas;
-        const prepared = provider.getPrepared(keyFor(key));
-        return prepared?.canvas ?? null;
+      boardCanvasRef.current = boardCanvas;
+      const paintBoard = () => {
+        const context = boardCanvas.getContext('2d');
+        if (!context) return;
+        context.fillStyle = coverTokensRef.current.lining;
+        context.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
       };
+      paintBoard();
 
-      const engine = await createFoldEngine({
+      const activePlan = latestPlanRef.current;
+      const scale = size.dpr;
+      const pageWidth = activePlan.pageWidth;
+      const pageHeight = activePlan.pageHeight;
+      provider = createSurfaceProvider({
+        stage: {
+          acquire: (pageId, width, height, signal) => stage.acquire(pageId, width, height, signal),
+        },
+        background: () => pageBackgroundRef.current,
+        images: () => ({ 'surah-header-frame.webp': HEADER_FRAME }),
+        themeRevision: () => themeRevisionRef.current,
+        visualRevision: () => visualKeyRef.current,
+        fontRevision: (pageId) => `qcf-v2:${pageId}`,
+        maxEntries: 10,
+      });
+      providerRef.current = provider;
+      const keyFor = (pageId: number) => provider?.keyFor(pageId, pageWidth, pageHeight, scale);
+      const surfaceFor = (pageId: number) => {
+        if (pageId === 0) return boardCanvas;
+        const key = keyFor(pageId);
+        return key ? provider?.getPrepared(key)?.canvas ?? null : null;
+      };
+      const pages = pageWindow(activePlan);
+      await Promise.all(pages.map((pageId) => {
+        const key = keyFor(pageId);
+        if (!key || !provider) throw new Error('surface-key-unavailable');
+        return provider.prepare(key, controller.signal);
+      }));
+      if (cancelled || !canvasRef.current || !hostRef.current) return;
+
+      const withCover = coverEnabled && activePlan.mode === 'spread';
+      engine = await createFoldEngine({
         canvas: canvasRef.current,
         hit: hostRef.current,
-        mode,
+        eventRoot,
+        mode: activePlan.mode,
         pageCount: PAGE_COUNT,
-        primaryPage: plan.activePage,
-        withCover: false,
+        primaryPage: activePlan.activePage,
+        withCover,
+        // Match the reference reader's initial 1–2 spread while retaining the
+        // physical cover leaf in the engine's page stack.
+        coverInitiallyClosed: false,
         surfaceFor,
-        theme: () => coverTokens,
+        theme: () => coverTokensRef.current,
         onSpread: (info) => {
-          const next = info.right ?? info.left;
-          if (next && next > 0) onSettledPage(next);
+          const settledPage = info.right ?? info.left;
+          if (settledPage && settledPage > 0) {
+            lastEnginePageRef.current = settledPage;
+            callbacksRef.current.onSettledPage(settledPage);
+          }
         },
-        onFail: onUnavailable,
-        coverArtworkUrl: publicAssetUrl('images/mushaf/cover-medallion.png'),
+        onFail: (reason) => {
+          if (!cancelled) callbacksRef.current.onUnavailable(reason);
+        },
+        coverArtworkUrl: COVER_ART,
       });
       if (cancelled) {
         engine.dispose();
         return;
       }
-      engineRef.current = engine as FoldApi;
-      engine.layout(hostRef.current.clientWidth, hostRef.current.clientHeight, scale);
+
+      engineRef.current = engine;
+      lastEnginePageRef.current = activePlan.activePage;
+      engine.layout(hostRef.current.getBoundingClientRect().width, hostRef.current.getBoundingClientRect().height, scale);
+      lastVisualKeyRef.current = visualKeyRef.current;
       setReady(true);
-      dispose = () => {
-        engine.dispose();
-        provider.dispose();
-      };
-    })();
+      callbacksRef.current.onReady(true);
+      callbacksRef.current.onNavigationReady({
+        next: () => engine?.next(),
+        previous: () => engine?.previous(),
+        closeBook: () => engine?.closeBook(),
+        canTurn: (direction) => engine?.canTurn(direction === 'next' ? 1 : -1) ?? false,
+        isSettled: () => engine?.isSettled() ?? false,
+      });
+    };
+
+    void boot().catch((error: unknown) => {
+      if (cancelled || (error instanceof DOMException && error.name === 'AbortError')) return;
+      console.error('[mushaf-fold] Integrated surface unavailable; keeping native reader visible.', error);
+      callbacksRef.current.onUnavailable('surface-error');
+    });
 
     return () => {
       cancelled = true;
-      dispose?.();
+      controller.abort();
+      callbacksRef.current.onReady(false);
+      callbacksRef.current.onNavigationReady(null);
+      engine?.dispose();
+      provider?.dispose();
       engineRef.current = null;
+      providerRef.current = null;
+      boardCanvasRef.current = null;
+      setReady(false);
     };
-  }, [coverTokens, mode, onSettledPage, onUnavailable, pageBox.ph, pageBox.pw, plan.activePage, size.dpr]);
+  }, [coverEnabled, eventRootRef, mode, size.dpr, size.height, size.width, box.height, box.width]);
 
-  /* ---- follow the reader's page ---- */
+  /* Page jumps and audio navigation remain reader-owned; physical turns only
+     commit back after the spring has settled. */
   useEffect(() => {
-    if (!ready) return;
-    engineRef.current?.setPage(plan.activePage);
-  }, [plan.activePage, ready]);
+    const engine = engineRef.current;
+    const provider = providerRef.current;
+    if (!ready || !engine || !provider || lastEnginePageRef.current === plan.activePage) return undefined;
+    const controller = new AbortController();
+    const activePlan = latestPlanRef.current;
+    const pages = pageWindow(activePlan);
+    const keys = pages.map((pageId) => provider.keyFor(pageId, activePlan.pageWidth, activePlan.pageHeight, size.dpr));
+    void Promise.all(keys.map((key) => provider.prepare(key, controller.signal)))
+      .then(() => {
+        if (controller.signal.aborted) return;
+        engine.setPage(plan.activePage);
+        lastEnginePageRef.current = plan.activePage;
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return;
+        console.error('[mushaf-fold] Target page preparation failed; reverting to native reader.', error);
+        callbacksRef.current.onUnavailable('surface-error');
+      });
+    return () => controller.abort();
+  }, [plan.activePage, plan.pageHeight, plan.pageWidth, ready, size.dpr]);
 
-  const turn = useCallback((dir: 1 | -1) => {
-    if (dir > 0) engineRef.current?.next();
-    else engineRef.current?.previous();
-  }, []);
+  /* Keep verse selection, recitation highlighting, and theme changes on the
+     textured pages without restarting the engine or disturbing a live turn. */
+  useEffect(() => {
+    const provider = providerRef.current;
+    const engine = engineRef.current;
+    if (!ready || !provider || !engine) return undefined;
+    const controller = new AbortController();
+    let raf = 0;
+    const activePlan = latestPlanRef.current;
+    const pages = pageWindow(activePlan);
+    const changedVisuals = lastVisualKeyRef.current !== visualKeyRef.current;
+    if (changedVisuals) {
+      provider.invalidate(pages);
+      const board = boardCanvasRef.current;
+      const context = board?.getContext('2d');
+      if (board && context) {
+        context.fillStyle = coverTokensRef.current.lining;
+        context.fillRect(0, 0, board.width, board.height);
+      }
+    }
+    const keys = pages.map((pageId) => provider.keyFor(pageId, activePlan.pageWidth, activePlan.pageHeight, size.dpr));
+    void Promise.all(keys.map((key) => provider.prepare(key, controller.signal)))
+      .then(() => {
+        if (controller.signal.aborted) return;
+        const refreshWhenSettled = () => {
+          if (controller.signal.aborted) return;
+          if (!engine.isSettled()) {
+            raf = requestAnimationFrame(refreshWhenSettled);
+            return;
+          }
+          if (changedVisuals) engine.refreshPages([...pages, 0, -1, -2]);
+          else engine.draw();
+          lastVisualKeyRef.current = visualKeyRef.current;
+        };
+        refreshWhenSettled();
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return;
+        console.error('[mushaf-fold] Page refresh failed; reverting to native reader.', error);
+        callbacksRef.current.onUnavailable('surface-error');
+      });
+    return () => {
+      controller.abort();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [plan.key, plan.mode, plan.pageWidth, plan.pageHeight, ready, size.dpr, visualKey]);
 
+  const modeName = mode;
   return (
     <div
       ref={hostRef}
       className="mushaf-fold-host"
-      data-mushaf-fold-mode={mode}
+      data-mushaf-fold-mode={modeName}
       data-mushaf-fold-ready={ready ? 'true' : 'false'}
+      style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
     >
       <canvas ref={canvasRef} className="mushaf-fold-canvas" aria-hidden="true" />
-      <SurfaceStage ref={stageRef} theme={theme} />
-      {/* Gesture forwarding only; never a click-eating layer over the page. */}
-      <div
-        className="absolute inset-0"
-        style={{ pointerEvents: 'none' }}
-        data-mushaf-fold-turns="0"
-        onPointerUp={() => undefined}
-      />
-      <span className="sr-only" aria-live="polite">
-        {ready ? 'محرك الطي جاهز' : ''}
-      </span>
-      <button
-        type="button"
-        className="sr-only"
-        onClick={() => turn(-1)}
-        aria-label="الصفحة السابقة"
-      />
-      <button
-        type="button"
-        className="sr-only"
-        onClick={() => turn(1)}
-        aria-label="الصفحة التالية"
+      <SurfaceStage
+        ref={stageRef}
+        theme={theme}
+        highlightedVerseKey={highlightedVerseKey}
+        selectedVerseKey={selectedVerseKey}
+        playingVerseKey={playingVerseKey}
       />
     </div>
   );

@@ -14,6 +14,7 @@
  */
 import { applyFaces, emitPageSvg, rasterizePage } from './emitPage';
 import { buildFontCss } from './fonts';
+import type { SurfaceStageLease } from './SurfaceStage';
 
 export type NativePageId = number;
 
@@ -23,9 +24,7 @@ export interface SurfaceStage {
    * of exactly `cssWidth × cssHeight` CSS px, waits for its fonts and layout,
    * and returns the mounted page element. Rejects on abort.
    */
-  acquire(pageId: NativePageId, cssWidth: number, cssHeight: number, signal: AbortSignal): Promise<HTMLElement>;
-  /** Unmounts a staged page once its surface exists. */
-  release(pageId: NativePageId): void;
+  acquire(pageId: NativePageId, cssWidth: number, cssHeight: number, signal: AbortSignal): Promise<SurfaceStageLease>;
 }
 
 export interface SurfaceKey {
@@ -66,6 +65,7 @@ export interface ProviderOptions {
   /** Assets to inline, keyed by a substring of their `src`. */
   images: () => Record<string, string>;
   themeRevision: () => string;
+  visualRevision: () => string;
   fontRevision: (pageId: NativePageId) => string;
   /** Cap on retained surfaces (each one is a page-sized canvas). */
   maxEntries?: number;
@@ -74,7 +74,7 @@ export interface ProviderOptions {
 
 export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider {
   const store = new Map<string, PreparedSurface>();
-  const pending = new Map<string, Promise<PreparedSurface>>();
+  const pending = new Map<string, { promise: Promise<PreparedSurface>; signal: AbortSignal }>();
   const maxEntries = options.maxEntries ?? 6;
 
   const keyFor = (pageId: NativePageId, cssWidth: number, cssHeight: number, scale: number): SurfaceKey => ({
@@ -84,7 +84,7 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
     scale,
     themeRevision: options.themeRevision(),
     fontRevision: options.fontRevision(pageId),
-    visualRevision: 'rest',
+    visualRevision: options.visualRevision(),
   });
 
   const evict = () => {
@@ -102,43 +102,54 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
     const cached = store.get(id);
     if (cached) return cached;
     const inFlight = pending.get(id);
-    if (inFlight) return inFlight;
+    if (inFlight && !inFlight.signal.aborted) return inFlight.promise;
+    if (inFlight) pending.delete(id);
 
     const job = (async () => {
-      const element = await options.stage.acquire(key.pageId, key.width, key.height, signal);
-      if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-      const emitted = emitPageSvg(element, {
-        scale: key.scale,
-        background: options.background(),
-        images: options.images(),
-      });
-      if (!emitted.stats.textRuns) throw new Error('surface-empty-page');
-      const fontCss = await buildFontCss(emitted.faces, options.baseUrl ?? '');
-      if (signal.aborted) throw new DOMException('aborted', 'AbortError');
-      const canvas = await rasterizePage(applyFaces(emitted.svg, fontCss), emitted.width, emitted.height, key.scale, signal);
-      const surface: PreparedSurface = {
-        key,
-        canvas,
-        cssWidth: emitted.width,
-        cssHeight: emitted.height,
-        release: () => {
-          // Only adapter-owned resources are freed; the reader's live DOM is
-          // never touched, and the engine's texture owns its own copy.
+      let lease: SurfaceStageLease | null = null;
+      try {
+        lease = await options.stage.acquire(key.pageId, key.width, key.height, signal);
+        if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+        const emitted = emitPageSvg(lease.element, {
+          scale: key.scale,
+          background: options.background(),
+          images: options.images(),
+        });
+        if (!emitted.stats.textRuns) throw new Error('surface-empty-page');
+        const fontCss = await buildFontCss(emitted.faces, options.baseUrl ?? '');
+        if (signal.aborted) throw new DOMException('aborted', 'AbortError');
+        const canvas = await rasterizePage(applyFaces(emitted.svg, fontCss), emitted.width, emitted.height, key.scale, signal);
+        if (signal.aborted) {
           canvas.width = 1;
           canvas.height = 1;
-        },
-      };
-      store.set(id, surface);
-      evict();
-      options.stage.release(key.pageId);
-      return surface;
+          throw new DOMException('aborted', 'AbortError');
+        }
+        const surface: PreparedSurface = {
+          key,
+          canvas,
+          cssWidth: emitted.width,
+          cssHeight: emitted.height,
+          release: () => {
+            // Only adapter-owned resources are freed; the reader's live DOM is
+            // never touched, and the engine's texture owns its own copy.
+            canvas.width = 1;
+            canvas.height = 1;
+          },
+        };
+        store.set(id, surface);
+        evict();
+        return surface;
+      } finally {
+        lease?.release();
+      }
     })();
 
-    pending.set(id, job);
+    const pendingEntry = { promise: job, signal };
+    pending.set(id, pendingEntry);
     try {
       return await job;
     } finally {
-      pending.delete(id);
+      if (pending.get(id) === pendingEntry) pending.delete(id);
     }
   };
 

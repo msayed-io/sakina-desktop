@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   X, Play, Pause, BookOpen, Download, Settings, Image as ImageIcon, ChevronRight, Copy, Bookmark, Palette, Check
@@ -11,7 +11,9 @@ import { getMushafNavigationTarget } from "@/services/MushafSpreadPlanner";
 import { useQcfFont, prefetchQcfFont } from "@/hooks/useQcfFont";
 import { useMushafSpreadLayout } from "@/hooks/useMushafSpreadLayout";
 import MushafSpreadSurface from "@/components/MushafSpreadSurface";
+import MushafFoldSurface, { type FoldNavigation } from "@/components/MushafFoldSurface";
 import MushafSpreadControlRail from "@/components/MushafSpreadControlRail";
+import { isMushafCoverEnabled, isMushafFoldEnabled } from "@/config/mushafFoldFlag";
 import type { MushafQcfV2Page, MushafQcfV2Word } from "@/services/MushafQcfV2LayoutService";
 import type { Reciter } from "@/types/quran";
 import {
@@ -32,6 +34,11 @@ const toArabicDigits = (num: number | string) => {
   return num.toString().replace(/[0-9]/g, (w) => id[+w]);
 };
 
+function hexToRgb(hex: string): [number, number, number] {
+  const value = hex.replace('#', '');
+  return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16)) as [number, number, number];
+}
+
 function cleanTafsirText(value: string): string {
   if (typeof document === 'undefined') {
     return value.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
@@ -49,6 +56,7 @@ interface ThemeOption {
   id: "papyrus" | "scroll" | "twilight" | "olive";
   name: string;
   bg: string;
+  pageBgHex: string;
   text: string;
   cardBg: string;
   border: string;
@@ -66,6 +74,7 @@ const THEMES: Record<string, ThemeOption> = {
     id: "papyrus",
     name: "القرطاس الدافئ",
     bg: "bg-[#f7f2ea]",
+    pageBgHex: "#f7f2ea",
     text: "text-[#2b1a10]",
     cardBg: "bg-[#fdfcfb]",
     border: "border-[#e6dccf]",
@@ -81,6 +90,7 @@ const THEMES: Record<string, ThemeOption> = {
     id: "scroll",
     name: "السجل الأبيض",
     bg: "bg-[#fafafa]",
+    pageBgHex: "#fafafa",
     text: "text-[#1c1917]",
     cardBg: "bg-[#ffffff]",
     border: "border-[#e7e5e4]",
@@ -96,6 +106,7 @@ const THEMES: Record<string, ThemeOption> = {
     id: "twilight",
     name: "الغسق الهادئ",
     bg: "bg-[#181412]",
+    pageBgHex: "#181412",
     text: "text-[#ece7de]",
     cardBg: "bg-[#251e1a]",
     border: "border-[#3a3029]",
@@ -111,6 +122,7 @@ const THEMES: Record<string, ThemeOption> = {
     id: "olive",
     name: "الزيتوني العتيق",
     bg: "bg-[#edf1eb]",
+    pageBgHex: "#edf1eb",
     text: "text-[#1d271a]",
     cardBg: "bg-[#f5f7f3]",
     border: "border-[#dae2d7]",
@@ -152,6 +164,10 @@ export default function QuranReaderScreen({
 }: Props) {
   const [currentPage, setCurrentPage] = useState<number>(initialPage || SURAH_START_PAGES[surahId] || 1);
   const [animationDirection, setAnimationDirection] = useState<"next" | "prev">("next");
+  const [foldEnabled] = useState(isMushafFoldEnabled);
+  const [coverEnabled] = useState(isMushafCoverEnabled);
+  const [foldReady, setFoldReady] = useState(false);
+  const [foldFailed, setFoldFailed] = useState(false);
 
   // Keep the page canvas on the compositor. A small directional translation
   // plus opacity is deliberately used instead of clip-path, which can trigger
@@ -243,6 +259,19 @@ export default function QuranReaderScreen({
   });
 
   const activeTheme = THEMES[themeId];
+  const mushafPageTheme = useMemo(() => ({
+    accent: activeTheme.accentHex,
+    highlight: activeTheme.highlightBgHex,
+    playing: activeTheme.playingBgHex,
+    hover: activeTheme.hoverBgHex,
+    accentLight: activeTheme.accentLightHex,
+  }), [activeTheme]);
+  const coverTokens = useMemo(() => ({
+    dark: themeId === 'twilight',
+    board: themeId === 'twilight' ? [44, 44, 46] as [number, number, number] : [43, 26, 16] as [number, number, number],
+    stamp: hexToRgb(activeTheme.accentHex),
+    lining: activeTheme.pageBgHex,
+  }), [activeTheme, themeId]);
 
   /* The dark mushaf page uses the app's dark capsule system (physical rim)
      even when the app itself is in the light theme. */
@@ -452,6 +481,11 @@ export default function QuranReaderScreen({
   const { setViewportRef, plan: mushafPlan, controlLayout } = useMushafSpreadLayout(currentPage, {
     layoutVersion: `${showControls}:${isPlaying}:${playMode}:${showActionCard}:${showReciterModal}`,
   });
+  const viewportElementRef = useRef<HTMLElement | null>(null);
+  const setReaderViewportRef = useCallback((element: HTMLDivElement | null) => {
+    viewportElementRef.current = element;
+    setViewportRef(element);
+  }, [setViewportRef]);
 
   // Directional swipe logic: in the Arabic reading flow, dragging from the
   // right edge toward the left goes to the previous page, while dragging from
@@ -467,6 +501,29 @@ export default function QuranReaderScreen({
   const suppressClickRef = useRef(false);
   const navigationLockRef = useRef(false);
   const navigationUnlockTimerRef = useRef<number | null>(null);
+  const foldNavigationRef = useRef<FoldNavigation | null>(null);
+
+  const handleFoldReady = useCallback((ready: boolean) => {
+    setFoldReady(ready);
+    if (!ready) foldNavigationRef.current = null;
+  }, []);
+  const handleFoldNavigationReady = useCallback((navigation: FoldNavigation | null) => {
+    foldNavigationRef.current = navigation;
+  }, []);
+  const handleFoldUnavailable = useCallback(() => {
+    setFoldFailed(true);
+    setFoldReady(false);
+    foldNavigationRef.current = null;
+    navigationLockRef.current = false;
+  }, []);
+  const handleFoldSettledPage = useCallback((pageId: number) => {
+    setCurrentPage(pageId);
+    navigationLockRef.current = false;
+    if (navigationUnlockTimerRef.current !== null) {
+      window.clearTimeout(navigationUnlockTimerRef.current);
+      navigationUnlockTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => () => {
     if (navigationUnlockTimerRef.current !== null) {
@@ -476,6 +533,18 @@ export default function QuranReaderScreen({
 
   const navigateMushaf = (direction: "next" | "previous") => {
     if (navigationLockRef.current) return;
+    if (foldReady) {
+      const navigation = foldNavigationRef.current;
+      if (!navigation || !navigation.isSettled() || !navigation.canTurn(direction)) return;
+      navigationLockRef.current = true;
+      setAnimationDirection(direction === "next" ? "next" : "prev");
+      navigation[direction]();
+      navigationUnlockTimerRef.current = window.setTimeout(() => {
+        navigationLockRef.current = false;
+        navigationUnlockTimerRef.current = null;
+      }, 1400);
+      return;
+    }
     const targetPage = getMushafNavigationTarget(mushafPlan, direction, currentPage);
     if (targetPage === currentPage) return;
     navigationLockRef.current = true;
@@ -911,9 +980,11 @@ export default function QuranReaderScreen({
         height: `${controlLayout.stage.height}px`,
       }
     : { inset: 0 };
-  const readerMotionKey = mushafPlan
-    ? `${mushafPlan.mode}-${mushafPlan.anchorPage}`
-    : `mushaf-measuring-${currentPage}`;
+  const readerMotionKey = foldEnabled && !foldFailed
+    ? 'mushaf-fold-session'
+    : mushafPlan
+      ? `${mushafPlan.mode}-${mushafPlan.anchorPage}`
+      : `mushaf-measuring-${currentPage}`;
 
   return (
     <motion.div
@@ -975,16 +1046,16 @@ export default function QuranReaderScreen({
             exit="exit"
             transition={pageTransition}
             style={{ willChange: "transform, opacity", touchAction: "pan-y" }}
-            ref={setViewportRef}
+            ref={setReaderViewportRef}
             data-mushaf-control-layout={controlLayout?.mode ?? 'measuring'}
             className="qcf-page-viewport relative w-full h-full overflow-visible touch-pan-y"
-            onPointerDown={onReaderPointerDown}
-            onPointerMove={onReaderPointerMove}
-            onPointerUp={finishReaderSwipe}
-            onPointerCancel={cancelReaderSwipe}
-            onLostPointerCapture={cancelReaderSwipe}
+            onPointerDown={foldReady ? undefined : onReaderPointerDown}
+            onPointerMove={foldReady ? undefined : onReaderPointerMove}
+            onPointerUp={foldReady ? undefined : finishReaderSwipe}
+            onPointerCancel={foldReady ? undefined : cancelReaderSwipe}
+            onLostPointerCapture={foldReady ? undefined : cancelReaderSwipe}
           >
-            <div className="mushaf-spread-measure" style={stageStyle}>
+            <div className={`mushaf-spread-measure ${foldReady ? 'mushaf-fold-active' : ''}`} style={stageStyle}>
               {!isPrimaryPageReady || !mushafPlan || !controlLayout ? (
                 <div className="mushaf-spread-loader" role="status" aria-live="polite">
                   <SakeenahLineSpinner size={40} color={activeTheme.accent} label="جارٍ تحميل صفحة القرآن" />
@@ -997,24 +1068,38 @@ export default function QuranReaderScreen({
                   </span>
                 </div>
               ) : (
-                <MushafSpreadSurface
-                  key={mushafPlan.key}
-                  plan={mushafPlan}
-                  activePageData={pageData}
-                  theme={{
-                    accent: activeTheme.accentHex,
-                    highlight: activeTheme.highlightBgHex,
-                    playing: activeTheme.playingBgHex,
-                    hover: activeTheme.hoverBgHex,
-                    accentLight: activeTheme.accentLightHex,
-                  }}
-                  loadingAccentClassName={activeTheme.accent}
-                  highlightedVerseKey={highlightedVerseKey}
-                  selectedVerseKey={selectedVerseForAction?.verse_key ?? null}
-                  playingVerseKey={playingVerseKey}
-                  onWordLongPressStart={handleWordLongPressStart}
-                  onWordLongPressEnd={handleWordLongPressEnd}
-                />
+                <>
+                  <MushafSpreadSurface
+                    key={mushafPlan.key}
+                    plan={mushafPlan}
+                    activePageData={pageData}
+                    theme={mushafPageTheme}
+                    loadingAccentClassName={activeTheme.accent}
+                    highlightedVerseKey={highlightedVerseKey}
+                    selectedVerseKey={selectedVerseForAction?.verse_key ?? null}
+                    playingVerseKey={playingVerseKey}
+                    onWordLongPressStart={handleWordLongPressStart}
+                    onWordLongPressEnd={handleWordLongPressEnd}
+                  />
+                  {foldEnabled && !foldFailed && (
+                    <MushafFoldSurface
+                      plan={mushafPlan}
+                      theme={mushafPageTheme}
+                      themeRevision={themeId}
+                      pageBackground={activeTheme.pageBgHex}
+                      coverTokens={coverTokens}
+                      coverEnabled={coverEnabled}
+                      highlightedVerseKey={highlightedVerseKey}
+                      selectedVerseKey={selectedVerseForAction?.verse_key ?? null}
+                      playingVerseKey={playingVerseKey}
+                      eventRootRef={viewportElementRef}
+                      onSettledPage={handleFoldSettledPage}
+                      onUnavailable={handleFoldUnavailable}
+                      onReady={handleFoldReady}
+                      onNavigationReady={handleFoldNavigationReady}
+                    />
+                  )}
+                </>
               )}
             </div>
             {isSideRailLayout && (

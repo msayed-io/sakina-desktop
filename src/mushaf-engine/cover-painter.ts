@@ -13,7 +13,7 @@
  * paints the word «سَكِينَة» with). No foreign font is fetched.
  */
 import type { EngineTheme, PageKey } from './state';
-import { COVER_ART } from './cover-resources';
+import { COVER_ART, makeCoverStamp } from './cover-resources';
 
 export interface CoverPainterDeps {
   theme: () => EngineTheme;
@@ -26,6 +26,7 @@ let deps: CoverPainterDeps = {
 };
 let coverArt: CanvasImageSource = document.createElement('canvas');
 let coverStamp: HTMLCanvasElement | null = null;
+let coverStampColor = '';
 
 export function bindCoverPainter(next: CoverPainterDeps) {
   deps = next;
@@ -34,6 +35,7 @@ export function bindCoverPainter(next: CoverPainterDeps) {
 export function setCoverArtwork(art: CanvasImageSource, stamp: HTMLCanvasElement | null) {
   coverArt = art;
   coverStamp = stamp;
+  coverStampColor = theme().stamp.join(',');
 }
 
 const theme = () => deps.theme();
@@ -122,6 +124,11 @@ function paintCover(no){
   },0);
   // The only retained raster is the explicitly approved cover logo, not a page.
   // Its exact geometry is used as a cream foil mask; white source paper is removed.
+  const stampColor = theme().stamp.join(',');
+  if (coverStamp && coverStampColor !== stampColor && typeof HTMLImageElement !== 'undefined' && coverArt instanceof HTMLImageElement) {
+    coverStamp = makeCoverStamp(coverArt, theme().stamp);
+    coverStampColor = stampColor;
+  }
   if(coverStamp){
     const radius=Math.min(21.5,IW*.3),diameter=radius*2,artH=diameter*COVER_ART.h/COVER_ART.w;
     x.save();x.setTransform(u,0,0,u,0,0);x.shadowColor='rgba(96,60,23,.22)';x.shadowBlur=u*.08;x.shadowOffsetY=u*.06;

@@ -1,19 +1,21 @@
 /**
- * Hidden staging box for the reader's OWN page renderer.
- *
- * The surface must be sampled from the real page — same component, same fonts,
- * same line boxes — so this mounts `MushafPageRenderer` off-screen at an exact
- * CSS size and resolves once the page itself reports ready (`onStatusChange`)
- * and its fonts are loaded. It renders nothing visible and takes no input.
+ * Hidden staging box for the reader's own page renderer.
+ * It captures the actual page at its planned CSS size and current visual state;
+ * the source renderer and QCF fonts remain the single source of truth.
  */
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
+import { Component, useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
+import type { ReactNode } from 'react';
 import MushafPageRenderer from '@/components/MushafPageRenderer';
 import type { MushafPageRenderStatus, MushafPageTheme } from '@/components/MushafPageRenderer';
 import '@/mushaf-engine/mushaf-fold.css';
 
+export interface SurfaceStageLease {
+  element: HTMLElement;
+  release: () => void;
+}
+
 export interface SurfaceStageHandle {
-  acquire: (pageId: number, cssWidth: number, cssHeight: number, signal: AbortSignal) => Promise<HTMLElement>;
-  release: (pageId: number) => void;
+  acquire: (pageId: number, cssWidth: number, cssHeight: number, signal: AbortSignal) => Promise<SurfaceStageLease>;
 }
 
 interface StagedPage {
@@ -26,101 +28,191 @@ interface StagedPage {
 
 interface Props {
   theme: MushafPageTheme;
+  highlightedVerseKey: string | null;
+  selectedVerseKey: string | null;
+  playingVerseKey: string | null;
   /** Page width in em units of the reader's page box (17). */
   pageWidthEm?: number;
 }
 
 interface Waiter {
-  resolve: (el: HTMLElement) => void;
+  nonce: number;
+  resolve: (lease: SurfaceStageLease) => void;
   reject: (err: unknown) => void;
   signal: AbortSignal;
   onAbort: () => void;
 }
 
+interface PageRenderErrorBoundaryProps {
+  children: ReactNode;
+  onError: (error: unknown) => void;
+}
+
+interface PageRenderErrorBoundaryState {
+  hasError: boolean;
+}
+
+class PageRenderErrorBoundary extends Component<PageRenderErrorBoundaryProps, PageRenderErrorBoundaryState> {
+  state: PageRenderErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): PageRenderErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.onError(error);
+  }
+
+  render() {
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
 const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage(
-  { theme, pageWidthEm = 17 },
+  { theme, highlightedVerseKey, selectedVerseKey, playingVerseKey, pageWidthEm = 17 },
   ref,
 ) {
   const [pages, setPages] = useState<StagedPage[]>([]);
   const waiters = useRef(new Map<number, Waiter>());
   const nodes = useRef(new Map<number, HTMLDivElement | null>());
+  const activeNonces = useRef(new Map<number, number>());
   const nonce = useRef(0);
 
-  const release = useCallback((pageId: number) => {
-    setPages((current) => current.filter((p) => p.pageId !== pageId));
+  const clearOwnedPage = useCallback((pageId: number, requestNonce: number) => {
+    if (activeNonces.current.get(pageId) !== requestNonce) return;
+    setPages((current) => current.filter((page) => page.pageId !== pageId || page.nonce !== requestNonce));
     nodes.current.delete(pageId);
-    const waiter = waiters.current.get(pageId);
-    if (waiter) {
-      waiter.signal.removeEventListener('abort', waiter.onAbort);
-      waiters.current.delete(pageId);
-    }
+    activeNonces.current.delete(pageId);
   }, []);
 
   const acquire = useCallback(
     (pageId: number, cssWidth: number, cssHeight: number, signal: AbortSignal) =>
-      new Promise<HTMLElement>((resolve, reject) => {
-        const existing = nodes.current.get(pageId)?.querySelector<HTMLElement>('.qcf-page');
-        if (existing) {
-          resolve(existing);
-          return;
-        }
-        const onAbort = () => {
+      new Promise<SurfaceStageLease>((resolve, reject) => {
+        const previous = waiters.current.get(pageId);
+        if (previous) {
+          previous.signal.removeEventListener('abort', previous.onAbort);
           waiters.current.delete(pageId);
+          previous.reject(new DOMException('superseded', 'AbortError'));
+        }
+
+        nonce.current += 1;
+        const requestNonce = nonce.current;
+        activeNonces.current.set(pageId, requestNonce);
+        const onAbort = () => {
+          const waiter = waiters.current.get(pageId);
+          if (!waiter || waiter.nonce !== requestNonce) return;
+          waiters.current.delete(pageId);
+          signal.removeEventListener('abort', onAbort);
+          clearOwnedPage(pageId, requestNonce);
           reject(new DOMException('aborted', 'AbortError'));
         };
-        waiters.current.set(pageId, { resolve, reject, signal, onAbort });
+        const waiter: Waiter = { nonce: requestNonce, resolve, reject, signal, onAbort };
+        waiters.current.set(pageId, waiter);
         signal.addEventListener('abort', onAbort, { once: true });
-        nonce.current += 1;
+        if (signal.aborted) {
+          onAbort();
+          return;
+        }
+
         setPages((current) => [
-          ...current.filter((p) => p.pageId !== pageId),
-          { pageId, width: cssWidth, height: cssHeight, fontSize: cssWidth / pageWidthEm, nonce: nonce.current },
+          ...current.filter((page) => page.pageId !== pageId),
+          {
+            pageId,
+            width: cssWidth,
+            height: cssHeight,
+            fontSize: cssWidth / pageWidthEm,
+            nonce: requestNonce,
+          },
         ]);
       }),
-    [pageWidthEm],
+    [clearOwnedPage, pageWidthEm],
   );
 
-  useImperativeHandle(ref, () => ({ acquire, release }), [acquire, release]);
+  useImperativeHandle(ref, () => ({ acquire }), [acquire]);
 
-  const handleStatus = useCallback((status: MushafPageRenderStatus) => {
-    if (!status.ready) return;
-    const node = nodes.current.get(status.pageNumber);
+  const handleStatus = useCallback((requestNonce: number, status: MushafPageRenderStatus) => {
     const waiter = waiters.current.get(status.pageNumber);
-    if (!node || !waiter) return;
-    void document.fonts.ready.then(() => {
-      const el = node.querySelector<HTMLElement>('.qcf-page');
-      if (!el) return;
+    if (!waiter || waiter.nonce !== requestNonce) return;
+
+    if (status.error) {
       waiters.current.delete(status.pageNumber);
       waiter.signal.removeEventListener('abort', waiter.onAbort);
-      waiter.resolve(el);
+      clearOwnedPage(status.pageNumber, requestNonce);
+      waiter.reject(new Error(status.error));
+      return;
+    }
+    if (!status.ready) return;
+
+    const node = nodes.current.get(status.pageNumber);
+    if (!node) {
+      waiters.current.delete(status.pageNumber);
+      waiter.signal.removeEventListener('abort', waiter.onAbort);
+      clearOwnedPage(status.pageNumber, requestNonce);
+      waiter.reject(new Error(`surface-stage-node-missing:${status.pageNumber}`));
+      return;
+    }
+
+    void document.fonts.ready.then(() => {
+      const current = waiters.current.get(status.pageNumber);
+      if (current !== waiter || current.nonce !== requestNonce || waiter.signal.aborted) return;
+      const el = node.querySelector<HTMLElement>('.qcf-page');
+      if (!el) {
+        waiters.current.delete(status.pageNumber);
+        waiter.signal.removeEventListener('abort', waiter.onAbort);
+        clearOwnedPage(status.pageNumber, requestNonce);
+        waiter.reject(new Error(`surface-stage-page-missing:${status.pageNumber}`));
+        return;
+      }
+      waiters.current.delete(status.pageNumber);
+      waiter.signal.removeEventListener('abort', waiter.onAbort);
+      waiter.resolve({
+        element: el,
+        release: () => clearOwnedPage(status.pageNumber, requestNonce),
+      });
     });
-  }, []);
+  }, [clearOwnedPage]);
 
   useEffect(() => () => {
-    waiters.current.forEach((w) => w.signal.removeEventListener('abort', w.onAbort));
+    waiters.current.forEach((waiter) => {
+      waiter.signal.removeEventListener('abort', waiter.onAbort);
+      waiter.reject(new DOMException('aborted', 'AbortError'));
+    });
     waiters.current.clear();
+    activeNonces.current.clear();
+    nodes.current.clear();
   }, []);
 
   return (
     <div className="mushaf-surface-stage" aria-hidden="true" data-mushaf-surface-stage="">
-      {pages.map((p) => (
+      {pages.map((page) => (
         <div
-          key={p.pageId}
-          ref={(el) => {
-            nodes.current.set(p.pageId, el);
+          key={`${page.pageId}-${page.nonce}`}
+          ref={(element) => {
+            if (activeNonces.current.get(page.pageId) !== page.nonce) return;
+            if (element) nodes.current.set(page.pageId, element);
+            else nodes.current.delete(page.pageId);
           }}
-          style={{ width: p.width, height: p.height, overflow: 'hidden' }}
+          style={{ width: page.width, height: page.height, overflow: 'hidden' }}
         >
-          <MushafPageRenderer
-            pageNumber={p.pageId}
-            fontSize={p.fontSize}
-            theme={theme}
-            highlightedVerseKey={null}
-            selectedVerseKey={null}
-            playingVerseKey={null}
-            onStatusChange={handleStatus}
-            onWordLongPressStart={() => undefined}
-            onWordLongPressEnd={() => undefined}
-          />
+          <PageRenderErrorBoundary
+            onError={(error) => handleStatus(page.nonce, {
+              pageNumber: page.pageId,
+              ready: false,
+              error: error instanceof Error ? error.message : 'surface-stage-render-error',
+            })}
+          >
+            <MushafPageRenderer
+              pageNumber={page.pageId}
+              fontSize={page.fontSize}
+              theme={theme}
+              highlightedVerseKey={highlightedVerseKey}
+              selectedVerseKey={selectedVerseKey}
+              playingVerseKey={playingVerseKey}
+              onStatusChange={(status) => handleStatus(page.nonce, status)}
+              onWordLongPressStart={() => undefined}
+              onWordLongPressEnd={() => undefined}
+            />
+          </PageRenderErrorBoundary>
         </div>
       ))}
     </div>

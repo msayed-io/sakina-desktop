@@ -19,15 +19,24 @@
   font-display: block;
 }
 
-/* The host plane. `pointer-events: none` is absolute: the engine never owns a
-   click, a tap or a long-press. Gestures are arbitrated by the reader and only
-   horizontal drags are forwarded. */
+/* The host follows the exact planned page rectangle. Pointer events pass
+   through to the reader DOM; the engine listens on the reader viewport and
+   captures only after a horizontal drag has been identified. */
 .mushaf-fold-host {
   position: absolute;
-  z-index: 0;
+  z-index: 2;
   direction: ltr;
   pointer-events: none;
-  contain: layout paint;
+  contain: layout;
+  overflow: visible;
+}
+
+.mushaf-fold-host[data-mushaf-fold-ready='false'] {
+  visibility: hidden;
+}
+
+.mushaf-fold-active .mushaf-spread-surface {
+  opacity: 0;
 }
 
 .mushaf-fold-host::before {
