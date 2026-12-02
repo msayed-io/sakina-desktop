@@ -62,6 +62,10 @@ export interface ProviderOptions {
   stage: SurfaceStage;
   /** Page background colour of the active reader theme. */
   background: () => string;
+  /** Paper material sampled by the SVG-to-canvas adapter. */
+  paperStops: () => readonly [string, string, string];
+  paperFiber: () => string;
+  paperEdge: () => string;
   /** Assets to inline, keyed by a substring of their `src`. */
   images: () => Record<string, string>;
   themeRevision: () => string;
@@ -113,6 +117,9 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
         const emitted = emitPageSvg(lease.element, {
           scale: key.scale,
           background: options.background(),
+          paperStops: options.paperStops(),
+          paperFiber: options.paperFiber(),
+          paperEdge: options.paperEdge(),
           images: options.images(),
         });
         if (!emitted.stats.textRuns) throw new Error('surface-empty-page');

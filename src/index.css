@@ -797,21 +797,71 @@ html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
 /* --- Preserved QCF reader styles from Sakina a4b380c for protected Quran reader screens --- */
 .qcf-page {
   --qcf-font-size: 18px;
+  --qcf-paper-top: #fcfbf8;
+  --qcf-paper-middle: #faf8f3;
+  --qcf-paper-bottom: #f6f2e9;
+  --qcf-paper-fiber: #72604c;
+  --qcf-paper-edge: rgba(43, 26, 16, 0.12);
   box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
   width: 17em;
   max-width: 100%;
   height: 27.75em;
   margin: 0 auto;
-  padding: 0;
+  padding: 2.8em 1.7em;
+  border: 1px solid var(--qcf-paper-edge);
   display: grid;
   grid-template-rows: repeat(15, minmax(0, 1fr));
   font-size: var(--qcf-font-size);
+  background-color: var(--qcf-paper-middle);
+  background-image:
+    repeating-linear-gradient(93deg, color-mix(in srgb, var(--qcf-paper-fiber) 2%, transparent) 0 0.4px, transparent 0.4px 9px),
+    linear-gradient(180deg, var(--qcf-paper-top), var(--qcf-paper-middle) 56%, var(--qcf-paper-bottom));
+  box-shadow: 0 16px 36px rgba(43, 26, 16, 0.10), inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  color: var(--qcf-ink, #2b1a10);
   user-select: none;
 }
 
+.qcf-page[data-mushaf-tone='dark'] {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.qcf-page-meta {
+  position: absolute;
+  top: 0.92em;
+  inset-inline: 1.7em;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1em;
+  color: var(--qcf-meta, #7f6a55);
+  font-family: 'Thmanyah Sans', sans-serif;
+  font-size: 0.5em;
+  font-weight: 700;
+  line-height: 1.2;
+  pointer-events: none;
+}
+
+.qcf-page-folio {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.78em;
+  z-index: 1;
+  color: var(--qcf-meta, #7f6a55);
+  font-family: 'Thmanyah Sans', sans-serif;
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  direction: rtl;
+  pointer-events: none;
+}
+
 /* The opening leaves of the Madinah Mushaf carry eight populated line slots.
-   They are centered as a page unit; all later pages retain the untouched
-   fifteen-row grid above. */
+   They are centered as a page unit; later pages keep their fifteen QCF rows,
+   now contained inside the same protected paper margins. */
 .qcf-page.qcf-opening-page {
   position: relative;
   display: flex;
@@ -854,7 +904,7 @@ html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
   display: flex;
   align-items: center;
   direction: rtl;
-  font-size: 1em;
+  font-size: calc(1em * var(--qcf-fit-scale, 1));
   line-height: 1;
   white-space: nowrap;
 }
@@ -1036,6 +1086,7 @@ html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
 }
 
 .qcf-page .surah-frame__title {
+  color: var(--qcf-ink);
   font-size: 0.48em;
 }
 

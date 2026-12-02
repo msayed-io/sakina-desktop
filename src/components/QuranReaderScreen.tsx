@@ -39,6 +39,13 @@ function hexToRgb(hex: string): [number, number, number] {
   return [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16)) as [number, number, number];
 }
 
+function mixHexColors(base: string, tint: string, tintAmount: number): string {
+  const from = hexToRgb(base);
+  const to = hexToRgb(tint);
+  const amount = Math.min(1, Math.max(0, tintAmount));
+  return `#${from.map((channel, index) => Math.round(channel * (1 - amount) + to[index] * amount).toString(16).padStart(2, '0')).join('')}`;
+}
+
 function cleanTafsirText(value: string): string {
   if (typeof document === 'undefined') {
     return value.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
@@ -67,6 +74,9 @@ interface ThemeOption {
   playingBgHex: string;
   hoverBgHex: string;
   accentLightHex: string;
+  inkHex: string;
+  metaHex: string;
+  paperStops: readonly [string, string, string];
 }
 
 const THEMES: Record<string, ThemeOption> = {
@@ -85,6 +95,9 @@ const THEMES: Record<string, ThemeOption> = {
     playingBgHex: "rgba(184, 138, 79, 0.28)",
     hoverBgHex: "rgba(184, 138, 79, 0.10)",
     accentLightHex: "#d9b877",
+    inkHex: "#2b1a10",
+    metaHex: "#7f6a55",
+    paperStops: ["#fcfbf8", "#faf8f3", "#f6f2e9"],
   },
   scroll: {
     id: "scroll",
@@ -101,6 +114,9 @@ const THEMES: Record<string, ThemeOption> = {
     playingBgHex: "rgba(120, 113, 108, 0.26)",
     hoverBgHex: "rgba(120, 113, 108, 0.10)",
     accentLightHex: "#a8a29e",
+    inkHex: "#1c1917",
+    metaHex: "#78716c",
+    paperStops: ["#ffffff", "#fafafa", "#f3f1ee"],
   },
   twilight: {
     id: "twilight",
@@ -117,6 +133,9 @@ const THEMES: Record<string, ThemeOption> = {
     playingBgHex: "rgba(222, 171, 101, 0.30)",
     hoverBgHex: "rgba(222, 171, 101, 0.12)",
     accentLightHex: "#8a6a3d",
+    inkHex: "#f4ece1",
+    metaHex: "#eedfc2",
+    paperStops: ["#2a2521", "#211f1d", "#1d1a18"],
   },
   olive: {
     id: "olive",
@@ -133,6 +152,9 @@ const THEMES: Record<string, ThemeOption> = {
     playingBgHex: "rgba(77, 99, 66, 0.28)",
     hoverBgHex: "rgba(77, 99, 66, 0.10)",
     accentLightHex: "#7d946e",
+    inkHex: "#1d271a",
+    metaHex: "#5d6b58",
+    paperStops: ["#f5f7f3", "#eff2ee", "#e8eee5"],
   }
 };
 
@@ -249,6 +271,23 @@ export default function QuranReaderScreen({
   const [bookmarkedVerses, setBookmarkedVerses] = useState<string[]>([]);
 
   // Theme
+  const [appColorScheme, setAppColorScheme] = useState<"light" | "dark">(() => (
+    typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark'
+      ? 'dark'
+      : 'light'
+  ));
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const syncColorScheme = () => {
+      setAppColorScheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    };
+    syncColorScheme();
+    const observer = new MutationObserver(syncColorScheme);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
   const [themeId, setThemeId] = useState<"papyrus" | "scroll" | "twilight" | "olive">(() => {
     try {
       const saved = localStorage.getItem("sakina_reader_theme") as any;
@@ -259,19 +298,32 @@ export default function QuranReaderScreen({
   });
 
   const activeTheme = THEMES[themeId];
-  const mushafPageTheme = useMemo(() => ({
-    accent: activeTheme.accentHex,
-    highlight: activeTheme.highlightBgHex,
-    playing: activeTheme.playingBgHex,
-    hover: activeTheme.hoverBgHex,
-    accentLight: activeTheme.accentLightHex,
-  }), [activeTheme]);
+  const mushafPageTheme = useMemo(() => {
+    const isDark = appColorScheme === 'dark' || themeId === 'twilight';
+    const darkBase = '#211f1d';
+    const paperStops: readonly [string, string, string] = isDark
+      ? [mixHexColors(darkBase, activeTheme.accentHex, 0.10), darkBase, mixHexColors(darkBase, '#000000', 0.07)]
+      : activeTheme.paperStops;
+    return {
+      accent: isDark ? mixHexColors(activeTheme.accentHex, '#f4ece1', 0.35) : activeTheme.accentHex,
+      highlight: activeTheme.highlightBgHex,
+      playing: activeTheme.playingBgHex,
+      hover: activeTheme.hoverBgHex,
+      accentLight: isDark ? mixHexColors(activeTheme.accentLightHex, '#eedfc2', 0.35) : activeTheme.accentLightHex,
+      ink: isDark ? '#f4ece1' : activeTheme.inkHex,
+      meta: isDark ? '#eedfc2' : activeTheme.metaHex,
+      paperStops,
+      paperFiber: isDark ? '#eedfc2' : '#72604c',
+      paperEdge: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(43, 26, 16, 0.12)',
+      isDark,
+    };
+  }, [activeTheme, appColorScheme, themeId]);
   const coverTokens = useMemo(() => ({
-    dark: themeId === 'twilight',
-    board: themeId === 'twilight' ? [44, 44, 46] as [number, number, number] : [43, 26, 16] as [number, number, number],
+    dark: mushafPageTheme.isDark,
+    board: mushafPageTheme.isDark ? [44, 44, 46] as [number, number, number] : [43, 26, 16] as [number, number, number],
     stamp: hexToRgb(activeTheme.accentHex),
-    lining: activeTheme.pageBgHex,
-  }), [activeTheme, themeId]);
+    lining: mushafPageTheme.paperStops[1],
+  }), [activeTheme, mushafPageTheme]);
 
   /* The dark mushaf page uses the app's dark capsule system (physical rim)
      even when the app itself is in the light theme. */
@@ -995,7 +1047,7 @@ export default function QuranReaderScreen({
       transition={{ duration: 0.4 }}
       className={`fixed inset-0 w-full h-[100dvh] overflow-hidden flex flex-col justify-center px-4 sm:px-8 font-sans transition-colors duration-500 ${activeTheme.bg} ${activeTheme.text}`}
       data-sakina-immersive-screen="quran-reader"
-      data-mushaf-tone={themeId === "twilight" ? "dark" : "light"}
+      data-mushaf-tone={mushafPageTheme.isDark ? "dark" : "light"}
       dir="rtl"
       onClick={() => {
         if (suppressClickRef.current) {
@@ -1020,22 +1072,6 @@ export default function QuranReaderScreen({
 
       {/* Content Area */}
       <div className={`flex-1 w-full max-w-5xl mx-auto flex flex-col justify-center overflow-hidden relative`}>
-        {/* Integrated Header Info - Fixed Position */}
-        <div className="absolute top-6 left-0 right-0 flex justify-between items-center px-8 font-bold text-[10px] sm:text-xs opacity-50 pointer-events-none font-sans">
-          <span>الجُزْءُ {pageData && pageData.page ? '' : ''}</span>
-          <span>
-              {pageData ? `سُورَةُ ${surahNames[currentSurahId] || ''}` : ''}
-          </span>
-        </div>
-
-        {/* Opening pages render their folios inside the fixed page canvas. The
-            external reader number remains unchanged for every other page. */}
-        {!isOpeningPage && (
-          <div className="absolute bottom-6 left-8 flex justify-center items-center font-bold text-xs sm:text-sm opacity-80 pointer-events-none font-sans">
-            {toArabicDigits(currentPage)}
-          </div>
-        )}
-
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={readerMotionKey}
@@ -1085,8 +1121,8 @@ export default function QuranReaderScreen({
                     <MushafFoldSurface
                       plan={mushafPlan}
                       theme={mushafPageTheme}
-                      themeRevision={themeId}
-                      pageBackground={activeTheme.pageBgHex}
+                      themeRevision={`${themeId}:${appColorScheme}`}
+                      pageBackground={mushafPageTheme.paperStops[1]}
                       coverTokens={coverTokens}
                       coverEnabled={coverEnabled}
                       highlightedVerseKey={highlightedVerseKey}

@@ -1,10 +1,9 @@
 /**
  * Native page → SVG emitter.
  *
- * This is the path that Gate 2 measured against the browser's own raster of the
- * same element: mean absolute error ≤ 0.34/255 and ≤ 0.37 % of pixels differing
- * by more than 32 levels, on pages 1, 2, 100, 300, 604 at DPR 1 and 2 in both
- * light and dark themes.
+ * The page glyphs are emitted from the browser's already-laid-out text nodes;
+ * the paper material is painted as SVG gradients/fibres so the WebGL sheet
+ * carries the same theme instead of a detached flat background colour.
  *
  * Why SVG and not `<foreignObject>`: Chromium taints any canvas that drew an
  * SVG containing `<foreignObject>`, so it can never become a WebGL texture
@@ -26,6 +25,11 @@ export interface EmitOptions {
   scale: number;
   /** Element that already contains the background colour of the page. */
   background: string;
+  /** Theme-aware top, middle and bottom paper colours. */
+  paperStops?: readonly [string, string, string];
+  /** Subtle deterministic paper-fibre ink and edge colour. */
+  paperFiber?: string;
+  paperEdge?: string;
   /** Assets to inline, keyed by a substring of their `src`. */
   images?: Record<string, string>;
   /** Optional crop in CSS px (defaults to the element box). */
@@ -47,6 +51,9 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
   const W = Math.round((options.box?.width ?? rootRect.width) * 100) / 100;
   const H = Math.round((options.box?.height ?? rootRect.height) * 100) / 100;
   const scale = options.scale;
+  const paperStops = options.paperStops ?? [options.background, options.background, options.background];
+  const paperFiber = options.paperFiber ?? '#72604c';
+  const paperEdge = options.paperEdge ?? 'rgba(43, 26, 16, 0.12)';
 
   const measurer = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -133,7 +140,7 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
           parts.push(
             `<text x="${num(r.left - rootRect.left + r.width / 2)}" y="${num(baseline)}" text-anchor="middle" ` +
               `font-family='${cs.fontFamily}' font-size="${num(size)}" font-weight="${weight}" font-style="${cs.fontStyle}" ` +
-              `fill="${cs.color}" xml:space="preserve">${esc(directText)}</text>`,
+              `fill="${cs.color}" direction="${cs.direction}" unicode-bidi="${cs.unicodeBidi}" xml:space="preserve">${esc(directText)}</text>`,
           );
           stats.textRuns += 1;
         }
@@ -145,9 +152,20 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+    `<defs>` +
+    `<linearGradient id="qcf-paper-gradient" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="${paperStops[0]}"/><stop offset="56%" stop-color="${paperStops[1]}"/><stop offset="100%" stop-color="${paperStops[2]}"/>` +
+    `</linearGradient>` +
+    `<pattern id="qcf-paper-fibres" patternUnits="userSpaceOnUse" width="128" height="128">` +
+    `<path d="M7 11h7 M24 38h3 M41 17v4 M56 62h5 M73 29v3 M91 83h4 M111 45v5 M13 101h4 M35 119v3 M67 104h6 M84 12h3 M102 117h5" fill="none" stroke="${paperFiber}" stroke-width="0.7" stroke-linecap="round" opacity="0.13"/>` +
+    `<path d="M18 73v2 M48 92v3 M78 51h2 M118 99v2 M29 28h2 M96 67v3" fill="none" stroke="${paperFiber}" stroke-width="0.55" stroke-linecap="round" opacity="0.08"/>` +
+    `</pattern>` +
+    `</defs>` +
     `<style>${STYLE_PLACEHOLDER}</style>` +
-    `<rect width="${W}" height="${H}" fill="${options.background}"/>` +
+    `<rect width="${W}" height="${H}" fill="url(#qcf-paper-gradient)"/>` +
+    `<rect width="${W}" height="${H}" fill="url(#qcf-paper-fibres)"/>` +
     parts.join('') +
+    `<rect x="0.5" y="0.5" width="${Math.max(0, W - 1)}" height="${Math.max(0, H - 1)}" fill="none" stroke="${paperEdge}" stroke-width="1"/>` +
     `</svg>`;
 
   return { svg, width: W, height: H, faces: Array.from(faces.values()), stats };

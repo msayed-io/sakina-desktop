@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { surahNames } from '@/data/surahNames';
 import { vocalizedSurahNames } from '@/data/vocalizedSurahNames';
 import { useQcfFont } from '@/hooks/useQcfFont';
 import { MushafQcfV2LayoutService } from '@/services/MushafQcfV2LayoutService';
+import { measureQcfTextScale } from '@/mushaf-surface/pageFit';
 import type { MushafQcfV2Page, MushafQcfV2Word } from '@/services/MushafQcfV2LayoutService';
 import { publicAssetUrl } from '@/utils/publicAssetUrl';
 
@@ -14,8 +15,10 @@ const surahHeaderFramePreload = typeof Image !== 'undefined' ? new Image() : nul
 if (surahHeaderFramePreload) {
   surahHeaderFramePreload.decoding = 'sync';
   surahHeaderFramePreload.src = SURAH_HEADER_FRAME_SRC;
-  void surahHeaderFramePreload.decode?.().catch(() => undefined);
 }
+const surahHeaderFrameReady = surahHeaderFramePreload?.decode
+  ? surahHeaderFramePreload.decode().then(() => true).catch(() => false)
+  : Promise.resolve(false);
 
 export interface MushafPageTheme {
   accent: string;
@@ -23,6 +26,12 @@ export interface MushafPageTheme {
   playing: string;
   hover: string;
   accentLight: string;
+  ink: string;
+  meta: string;
+  paperStops: readonly [string, string, string];
+  paperFiber: string;
+  paperEdge: string;
+  isDark: boolean;
 }
 
 export interface MushafPageRenderStatus {
@@ -78,6 +87,8 @@ export default function MushafPageRenderer({
     initialPageData?.page === pageNumber ? initialPageData : null,
   );
   const [dataError, setDataError] = useState<string | null>(null);
+  const pageElementRef = useRef<HTMLDivElement | null>(null);
+  const [fitState, setFitState] = useState<{ key: string; scale: number }>({ key: '', scale: 1 });
   const isPageFontLoaded = useQcfFont(pageNumber);
   const isBasmalaFontLoaded = useQcfFont(1);
 
@@ -112,17 +123,64 @@ export default function MushafPageRenderer({
 
   const lines = useMemo(() => pageData?.lines ?? [], [pageData]);
   const needsBasmalaFont = lines.some((line) => line.type === 'basmala');
-  const isReady = Boolean(pageData && isPageFontLoaded && (!needsBasmalaFont || isBasmalaFontLoaded));
+  const needsSurahHeaderFrame = lines.some((line) => line.type === 'surah-header');
+  const [surahFrameReady, setSurahFrameReady] = useState<boolean | null>(null);
+  const fontsReady = Boolean(isPageFontLoaded && (!needsBasmalaFont || isBasmalaFontLoaded));
+  const fitKey = `${pageNumber}:${fontSize}:${lines.length}`;
+  const fitReady = fitState.key === fitKey;
+  const isReady = Boolean(pageData && fontsReady && fitReady && (!needsSurahHeaderFrame || surahFrameReady === true));
+  const frameError = needsSurahHeaderFrame && surahFrameReady === false
+    ? 'تعذر تحميل إطار عنوان السورة'
+    : null;
+
+  const pageSurahId = useMemo(() => {
+    for (const line of lines) {
+      if (line.surah) {
+        const surahId = Number.parseInt(line.surah, 10);
+        if (Number.isFinite(surahId)) return surahId;
+      }
+      const reference = line.verseRange || line.words?.find((word) => word.location)?.location;
+      const surahId = reference ? Number.parseInt(reference.split(':')[0], 10) : Number.NaN;
+      if (Number.isFinite(surahId)) return surahId;
+    }
+    return null;
+  }, [lines]);
+  const pageSurahLabel = pageSurahId
+    ? vocalizedSurahNames[pageSurahId] || `سُورَةُ ${surahNames[pageSurahId] || ''}`
+    : '';
+
+  useEffect(() => {
+    if (!needsSurahHeaderFrame) {
+      setSurahFrameReady(null);
+      return;
+    }
+
+    let mounted = true;
+    void surahHeaderFrameReady.then((ready) => {
+      if (mounted) setSurahFrameReady(ready);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [needsSurahHeaderFrame]);
+
+  useLayoutEffect(() => {
+    const root = pageElementRef.current;
+    if (!pageData || !fontsReady || !root) return;
+    root.style.setProperty('--qcf-fit-scale', '1');
+    const scale = measureQcfTextScale(root);
+    setFitState({ key: fitKey, scale });
+  }, [fitKey, fontsReady, pageData]);
 
   useEffect(() => {
     onStatusChange({
       pageNumber,
       ready: isReady,
-      error: dataError,
+      error: dataError ?? frameError,
     });
-  }, [dataError, isReady, onStatusChange, pageNumber]);
+  }, [dataError, frameError, isReady, onStatusChange, pageNumber]);
 
-  if (!pageData || !isReady) return null;
+  if (!pageData || !fontsReady) return null;
 
   const qcfFontFamily = `QCF_P${String(pageNumber).padStart(3, '0')}`;
   const isOpeningPage = pageNumber === 1 || pageNumber === 2;
@@ -214,20 +272,35 @@ export default function MushafPageRenderer({
 
   return (
     <div
+      ref={pageElementRef}
       className={`qcf-page select-none ${isOpeningPage ? 'qcf-opening-page' : ''}`}
       data-mushaf-page={pageNumber}
+      data-mushaf-tone={theme.isDark ? 'dark' : 'light'}
       aria-label={`صفحة المصحف ${pageNumber}`}
       onContextMenu={(event) => event.preventDefault()}
       style={{
         fontFamily: qcfFontFamily,
+        color: theme.ink,
         ['--qcf-font-size' as any]: `${fontSize}px`,
+        ['--qcf-fit-scale' as any]: fitReady ? String(fitState.scale) : '1',
         ['--qcf-accent' as any]: theme.accent,
         ['--qcf-highlight' as any]: theme.highlight,
         ['--qcf-playing' as any]: theme.playing,
         ['--qcf-hover' as any]: theme.hover,
         ['--qcf-accent-light' as any]: theme.accentLight,
+        ['--qcf-ink' as any]: theme.ink,
+        ['--qcf-meta' as any]: theme.meta,
+        ['--qcf-paper-top' as any]: theme.paperStops[0],
+        ['--qcf-paper-middle' as any]: theme.paperStops[1],
+        ['--qcf-paper-bottom' as any]: theme.paperStops[2],
+        ['--qcf-paper-fiber' as any]: theme.paperFiber,
+        ['--qcf-paper-edge' as any]: theme.paperEdge,
       }}
     >
+      <div className="qcf-page-meta" aria-hidden="true">
+        <span>الجُزْءُ</span>
+        <span>{pageSurahLabel}</span>
+      </div>
       {isOpeningPage ? (
         <div className="qcf-opening-content">
           {renderedLines.map(renderLine)}
@@ -235,11 +308,12 @@ export default function MushafPageRenderer({
       ) : (
         renderedLines.map(renderLine)
       )}
-      {isOpeningPage && (
-        <div className="qcf-opening-folio" aria-label={`رقم الصفحة ${toArabicPageDigits(pageNumber)}`}>
-          {toArabicPageDigits(pageNumber)}
-        </div>
-      )}
+      <div
+        className={`qcf-page-folio ${isOpeningPage ? 'qcf-opening-folio' : ''}`}
+        aria-label={`رقم الصفحة ${toArabicPageDigits(pageNumber)}`}
+      >
+        {toArabicPageDigits(pageNumber)}
+      </div>
     </div>
   );
 }

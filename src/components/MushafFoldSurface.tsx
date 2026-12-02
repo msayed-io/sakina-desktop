@@ -64,7 +64,11 @@ function hostBox(plan: MushafSpreadPlan) {
   }
   const left = Math.min(...plan.slots.map((slot) => slot.left));
   const right = Math.max(...plan.slots.map((slot) => slot.left + slot.width));
-  const center = (left + right) / 2;
+  const plannedGutter = Math.max(0, right - left - plan.pageWidth * 2);
+  // The planner's reserved gutter becomes the physical hinge: center the two
+  // undistorted leaves on its midpoint, but do not add that width to the engine
+  // canvas (its surface geometry is exactly two page widths).
+  const center = left + plan.pageWidth + plannedGutter / 2;
   return {
     left: center - plan.pageWidth,
     top: Math.min(...plan.slots.map((slot) => slot.top)),
@@ -190,6 +194,9 @@ export default function MushafFoldSurface({
           acquire: (pageId, width, height, signal) => stage.acquire(pageId, width, height, signal),
         },
         background: () => pageBackgroundRef.current,
+        paperStops: () => themeRef.current.paperStops,
+        paperFiber: () => themeRef.current.paperFiber,
+        paperEdge: () => themeRef.current.paperEdge,
         images: () => ({ 'surah-header-frame.webp': HEADER_FRAME }),
         themeRevision: () => themeRevisionRef.current,
         visualRevision: () => visualKeyRef.current,
