@@ -30,6 +30,8 @@ export interface EmitOptions {
   /** Subtle deterministic paper-fibre ink and edge colour. */
   paperFiber?: string;
   paperEdge?: string;
+  /** In a spread, omit only the edge that touches the shared hinge axis. */
+  omitBorderEdge?: 'left' | 'right' | null;
   /** Assets to inline, keyed by a substring of their `src`. */
   images?: Record<string, string>;
   /** Optional crop in CSS px (defaults to the element box). */
@@ -150,6 +152,12 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
   };
   walk(rootEl);
 
+  const border = options.omitBorderEdge === 'left'
+    ? `<path d="M0.5 0.5 H${Math.max(0.5, W - 0.5)} V${Math.max(0.5, H - 0.5)} H0.5" fill="none" stroke="${paperEdge}" stroke-width="1"/>`
+    : options.omitBorderEdge === 'right'
+      ? `<path d="M0.5 0.5 H${Math.max(0.5, W - 0.5)} M0.5 0.5 V${Math.max(0.5, H - 0.5)} H${Math.max(0.5, W - 0.5)}" fill="none" stroke="${paperEdge}" stroke-width="1"/>`
+      : `<rect x="0.5" y="0.5" width="${Math.max(0, W - 1)}" height="${Math.max(0, H - 1)}" fill="none" stroke="${paperEdge}" stroke-width="1"/>`;
+
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     `<defs>` +
@@ -165,7 +173,7 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
     `<rect width="${W}" height="${H}" fill="url(#qcf-paper-gradient)"/>` +
     `<rect width="${W}" height="${H}" fill="url(#qcf-paper-fibres)"/>` +
     parts.join('') +
-    `<rect x="0.5" y="0.5" width="${Math.max(0, W - 1)}" height="${Math.max(0, H - 1)}" fill="none" stroke="${paperEdge}" stroke-width="1"/>` +
+    border +
     `</svg>`;
 
   return { svg, width: W, height: H, faces: Array.from(faces.values()), stats };

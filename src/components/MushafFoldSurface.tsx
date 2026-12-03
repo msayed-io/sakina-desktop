@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { MushafSpreadPlan } from '@/services/MushafSpreadPlanner';
 import type { MushafPageTheme } from '@/components/MushafPageRenderer';
-import type { SurfaceProvider } from '@/mushaf-surface/surfaceProvider';
+import { getMushafBookBox } from '@/services/MushafSpreadPlanner';
+import type { MushafSpreadPlan } from '@/services/MushafSpreadPlanner';
+import type { SurfaceKey, SurfaceProvider } from '@/mushaf-surface/surfaceProvider';
 import SurfaceStage, { type SurfaceStageHandle } from '@/mushaf-surface/SurfaceStage';
 import { publicAssetUrl } from '@/utils/publicAssetUrl';
 import '@/mushaf-engine/mushaf-fold.css';
@@ -18,7 +19,7 @@ interface FoldApi {
   closeBook: () => void;
   canTurn: (dir: 1 | -1) => boolean;
   refreshPages: (keys: number[]) => void;
-  layout: (width: number, height: number, dpr: number) => void;
+  layout: (width: number, height: number, dpr: number, mode?: 'spread' | 'single') => void;
   draw: () => void;
   isSettled: () => boolean;
   dispose: () => void;
@@ -34,6 +35,7 @@ export interface FoldNavigation {
 
 interface Props {
   plan: MushafSpreadPlan;
+  devicePixelRatio: number;
   theme: MushafPageTheme;
   themeRevision: string;
   pageBackground: string;
@@ -47,6 +49,25 @@ interface Props {
   onUnavailable: (reason: 'context-lost' | 'surface-error' | 'unsupported') => void;
   onReady: (ready: boolean) => void;
   onNavigationReady: (navigation: FoldNavigation | null) => void;
+  onPresentationApplied: (plan: MushafSpreadPlan) => void;
+}
+
+interface GeometrySnapshot {
+  plan: MushafSpreadPlan;
+  box: ReturnType<typeof getMushafBookBox>;
+  dpr: number;
+  visualKey: string;
+  themeRevision: string;
+  layoutKey: string;
+  surfaceKey: string;
+}
+
+interface PendingPresentationCommit {
+  geometry: GeometrySnapshot;
+  pages: number[];
+  applyLayout: boolean;
+  refreshSurfaces: boolean;
+  setPage: boolean;
 }
 
 function pageWindow(plan: MushafSpreadPlan): number[] {
@@ -57,28 +78,34 @@ function pageWindow(plan: MushafSpreadPlan): number[] {
   return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 }
 
-function hostBox(plan: MushafSpreadPlan) {
-  if (plan.mode === 'single') {
-    const slot = plan.slots[0];
-    return { left: slot.left, top: slot.top, width: plan.pageWidth, height: plan.pageHeight };
-  }
-  const left = Math.min(...plan.slots.map((slot) => slot.left));
-  const right = Math.max(...plan.slots.map((slot) => slot.left + slot.width));
-  const plannedGutter = Math.max(0, right - left - plan.pageWidth * 2);
-  // The planner's reserved gutter becomes the physical hinge: center the two
-  // undistorted leaves on its midpoint, but do not add that width to the engine
-  // canvas (its surface geometry is exactly two page widths).
-  const center = left + plan.pageWidth + plannedGutter / 2;
-  return {
-    left: center - plan.pageWidth,
-    top: Math.min(...plan.slots.map((slot) => slot.top)),
-    width: plan.pageWidth * 2,
-    height: plan.pageHeight,
-  };
+function omittedHingeEdge(plan: MushafSpreadPlan, pageId: number): 'left' | 'right' | null {
+  if (plan.mode !== 'spread' || pageId < 1) return null;
+  // Odd pages are on the right and even pages on the left; omit only their
+  // opposing edges so the V9 UV hinge remains the sole interior treatment.
+  return pageId % 2 === 1 ? 'left' : 'right';
+}
+
+function keyForGeometry(provider: SurfaceProvider, pageId: number, geometry: GeometrySnapshot): SurfaceKey {
+  return provider.keyFor(
+    pageId,
+    geometry.plan.pageWidth,
+    geometry.plan.pageHeight,
+    geometry.dpr,
+    omittedHingeEdge(geometry.plan, pageId),
+  );
+}
+
+function sameNumber(left: number, right: number): boolean {
+  return Math.abs(left - right) < 0.01;
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'AbortError';
 }
 
 export default function MushafFoldSurface({
   plan,
+  devicePixelRatio,
   theme,
   themeRevision,
   pageBackground,
@@ -92,6 +119,7 @@ export default function MushafFoldSurface({
   onUnavailable,
   onReady,
   onNavigationReady,
+  onPresentationApplied,
 }: Props) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -99,26 +127,21 @@ export default function MushafFoldSurface({
   const engineRef = useRef<FoldApi | null>(null);
   const providerRef = useRef<SurfaceProvider | null>(null);
   const boardCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const latestPlanRef = useRef(plan);
-  const lastEnginePageRef = useRef(plan.activePage);
   const visualKeyRef = useRef('');
-  const lastVisualKeyRef = useRef('');
-  const themeRef = useRef(theme);
   const themeRevisionRef = useRef(themeRevision);
+  const themeRef = useRef(theme);
   const pageBackgroundRef = useRef(pageBackground);
   const coverTokensRef = useRef(coverTokens);
-  const callbacksRef = useRef({ onSettledPage, onUnavailable, onReady, onNavigationReady });
+  const callbacksRef = useRef({ onSettledPage, onUnavailable, onReady, onNavigationReady, onPresentationApplied });
+  const lastEnginePageRef = useRef(plan.activePage);
+  const appliedGeometryRef = useRef<GeometrySnapshot | null>(null);
+  const currentSurfaceGeometryRef = useRef<GeometrySnapshot | null>(null);
+  const latestGeometryRef = useRef<GeometrySnapshot | null>(null);
+  const pendingCommitRef = useRef<PendingPresentationCommit | null>(null);
   const [ready, setReady] = useState(false);
-  const [size, setSize] = useState({ width: 0, height: 0, dpr: 1 });
+  const [appliedGeometry, setAppliedGeometry] = useState<GeometrySnapshot | null>(null);
+  const [commitVersion, setCommitVersion] = useState(0);
 
-  latestPlanRef.current = plan;
-  themeRef.current = theme;
-  themeRevisionRef.current = themeRevision;
-  pageBackgroundRef.current = pageBackground;
-  coverTokensRef.current = coverTokens;
-  callbacksRef.current = { onSettledPage, onUnavailable, onReady, onNavigationReady };
-  const mode = plan.mode === 'spread' ? 'spread' : 'single';
-  const box = useMemo(() => hostBox(plan), [plan]);
   const visualKey = JSON.stringify([
     themeRevision,
     pageBackground,
@@ -126,37 +149,78 @@ export default function MushafFoldSurface({
     selectedVerseKey,
     playingVerseKey,
   ]);
+  const bookBox = useMemo(() => getMushafBookBox(plan), [plan]);
+  const geometry = useMemo<GeometrySnapshot>(() => {
+    const dpr = Math.min(devicePixelRatio || 1, 3);
+    const layoutKey = [
+      plan.mode,
+      bookBox.left.toFixed(4),
+      bookBox.top.toFixed(4),
+      bookBox.width.toFixed(4),
+      bookBox.height.toFixed(4),
+      bookBox.axisX.toFixed(4),
+      plan.pageWidth.toFixed(4),
+      plan.pageHeight.toFixed(4),
+      dpr.toFixed(3),
+    ].join('|');
+    return {
+      plan,
+      box: bookBox,
+      dpr,
+      visualKey,
+      themeRevision,
+      layoutKey,
+      surfaceKey: `${layoutKey}|${plan.key}|${plan.activePage}|${themeRevision}|${visualKey}`,
+    };
+  }, [bookBox, devicePixelRatio, plan, themeRevision, visualKey]);
+  const renderedGeometry = appliedGeometry ?? geometry;
+
+  latestGeometryRef.current = geometry;
   visualKeyRef.current = visualKey;
+  themeRevisionRef.current = themeRevision;
+  themeRef.current = theme;
+  pageBackgroundRef.current = pageBackground;
+  coverTokensRef.current = coverTokens;
+  callbacksRef.current = { onSettledPage, onUnavailable, onReady, onNavigationReady, onPresentationApplied };
 
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return undefined;
-    const measure = () => {
-      const rect = host.getBoundingClientRect();
-      const next = {
-        width: rect.width,
-        height: rect.height,
-        dpr: Math.min(window.devicePixelRatio || 1, 3),
-      };
-      setSize((current) => (
-        current.width === next.width && current.height === next.height && current.dpr === next.dpr
-          ? current
-          : next
-      ));
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(host);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [box.height, box.left, box.top, box.width]);
+  const queuePresentationCommit = (commit: PendingPresentationCommit) => {
+    pendingCommitRef.current = commit;
+    setCommitVersion((version) => version + 1);
+  };
 
-  /* Prepare native renderer surfaces before WebGL can draw or accept a turn. */
+  /* Apply only a fully prepared surface revision. Geometry, mode, page mapping,
+     canvas bounds, camera and hit regions commit in this one pre-paint task. */
+  useLayoutEffect(() => {
+    const commit = pendingCommitRef.current;
+    const engine = engineRef.current;
+    if (!ready || !commit || !engine) return;
+    const current = latestGeometryRef.current;
+    if (!current || current.surfaceKey !== commit.geometry.surfaceKey) {
+      pendingCommitRef.current = null;
+      return;
+    }
+
+    if (commit.refreshSurfaces) currentSurfaceGeometryRef.current = commit.geometry;
+    if (commit.applyLayout) {
+      engine.layout(commit.geometry.box.width, commit.geometry.box.height, commit.geometry.dpr, commit.geometry.plan.mode);
+    }
+    if (commit.setPage && lastEnginePageRef.current !== commit.geometry.plan.activePage) {
+      engine.setPage(commit.geometry.plan.activePage);
+      lastEnginePageRef.current = commit.geometry.plan.activePage;
+    }
+    if (commit.refreshSurfaces) {
+      engine.refreshPages([...commit.pages, 0, -1, -2]);
+    }
+    appliedGeometryRef.current = commit.geometry;
+    setAppliedGeometry(commit.geometry);
+    callbacksRef.current.onPresentationApplied(commit.geometry.plan);
+    pendingCommitRef.current = null;
+  }, [commitVersion, ready]);
+
+  /* Boot once. Resizes and mode changes update this engine instead of disposing
+     it; the initial pair is prepared before WebGL becomes visible. */
   useEffect(() => {
-    if (!size.width || !size.height || !canvasRef.current || !hostRef.current || engineRef.current) return undefined;
+    if (!canvasRef.current || !hostRef.current || engineRef.current) return undefined;
     let cancelled = false;
     const controller = new AbortController();
     let provider: SurfaceProvider | null = null;
@@ -169,9 +233,8 @@ export default function MushafFoldSurface({
       ]);
       if (cancelled) return;
       const stage = stageRef.current;
-      const host = hostRef.current;
       const eventRoot = eventRootRef.current;
-      if (!stage || !host || !eventRoot || !canvasRef.current) throw new Error('reader-host-not-ready');
+      if (!stage || !eventRoot || !canvasRef.current || !hostRef.current) throw new Error('reader-host-not-ready');
 
       const boardCanvas = document.createElement('canvas');
       boardCanvas.width = 64;
@@ -185,50 +248,76 @@ export default function MushafFoldSurface({
       };
       paintBoard();
 
-      const activePlan = latestPlanRef.current;
-      const scale = size.dpr;
-      const pageWidth = activePlan.pageWidth;
-      const pageHeight = activePlan.pageHeight;
+      const isCurrentKey = (key: SurfaceKey) => {
+        const current = latestGeometryRef.current;
+        return Boolean(current
+          && sameNumber(key.width, current.plan.pageWidth)
+          && sameNumber(key.height, current.plan.pageHeight)
+          && sameNumber(key.scale, current.dpr)
+          && key.themeRevision === themeRevisionRef.current
+          && key.visualRevision === visualKeyRef.current
+          && key.omittedBorderEdge === omittedHingeEdge(current.plan, key.pageId));
+      };
       provider = createSurfaceProvider({
-        stage: {
-          acquire: (pageId, width, height, signal) => stage.acquire(pageId, width, height, signal),
-        },
+        stage: { acquire: (pageId, width, height, signal) => stage.acquire(pageId, width, height, signal) },
         background: () => pageBackgroundRef.current,
         paperStops: () => themeRef.current.paperStops,
         paperFiber: () => themeRef.current.paperFiber,
         paperEdge: () => themeRef.current.paperEdge,
+        omittedBorderEdge: (pageId) => {
+          const current = latestGeometryRef.current;
+          return current ? omittedHingeEdge(current.plan, pageId) : null;
+        },
+        isCurrentKey,
         images: () => ({ 'surah-header-frame.webp': HEADER_FRAME }),
         themeRevision: () => themeRevisionRef.current,
         visualRevision: () => visualKeyRef.current,
         fontRevision: (pageId) => `qcf-v2:${pageId}`,
-        maxEntries: 10,
+        maxEntries: 18,
       });
       providerRef.current = provider;
-      const keyFor = (pageId: number) => provider?.keyFor(pageId, pageWidth, pageHeight, scale);
+
       const surfaceFor = (pageId: number) => {
         if (pageId === 0) return boardCanvas;
-        const key = keyFor(pageId);
-        return key ? provider?.getPrepared(key)?.canvas ?? null : null;
+        const surfaceGeometry = currentSurfaceGeometryRef.current ?? latestGeometryRef.current;
+        if (!surfaceGeometry || !provider) return null;
+        const key = keyForGeometry(provider, pageId, surfaceGeometry);
+        return provider.getPrepared(key)?.canvas ?? null;
       };
-      const pages = pageWindow(activePlan);
-      await Promise.all(pages.map((pageId) => {
-        const key = keyFor(pageId);
-        if (!key || !provider) throw new Error('surface-key-unavailable');
-        return provider.prepare(key, controller.signal);
-      }));
+
+      let initialGeometry = latestGeometryRef.current;
+      if (!initialGeometry) throw new Error('reader-geometry-not-ready');
+      while (!cancelled) {
+        const pages = pageWindow(initialGeometry.plan);
+        const keys = pages.map((pageId) => keyForGeometry(provider as SurfaceProvider, pageId, initialGeometry as GeometrySnapshot));
+        try {
+          await Promise.all(keys.map((key) => (provider as SurfaceProvider).prepare(key, controller.signal)));
+        } catch (error) {
+          if (cancelled || controller.signal.aborted) return;
+          if (isAbortError(error)) {
+            initialGeometry = latestGeometryRef.current;
+            if (!initialGeometry) throw error;
+            continue;
+          }
+          throw error;
+        }
+        if (cancelled) return;
+        const latest = latestGeometryRef.current;
+        if (latest?.surfaceKey === initialGeometry.surfaceKey) break;
+        if (!latest) throw new Error('reader-geometry-not-ready');
+        initialGeometry = latest;
+      }
       if (cancelled || !canvasRef.current || !hostRef.current) return;
 
-      const withCover = coverEnabled && activePlan.mode === 'spread';
+      currentSurfaceGeometryRef.current = initialGeometry;
       engine = await createFoldEngine({
         canvas: canvasRef.current,
         hit: hostRef.current,
         eventRoot,
-        mode: activePlan.mode,
+        mode: initialGeometry.plan.mode,
         pageCount: PAGE_COUNT,
-        primaryPage: activePlan.activePage,
-        withCover,
-        // Match the reference reader's initial 1–2 spread while retaining the
-        // physical cover leaf in the engine's page stack.
+        primaryPage: initialGeometry.plan.activePage,
+        withCover: coverEnabled,
         coverInitiallyClosed: false,
         surfaceFor,
         theme: () => coverTokensRef.current,
@@ -250,10 +339,12 @@ export default function MushafFoldSurface({
       }
 
       engineRef.current = engine;
-      lastEnginePageRef.current = activePlan.activePage;
-      engine.layout(hostRef.current.getBoundingClientRect().width, hostRef.current.getBoundingClientRect().height, scale);
-      lastVisualKeyRef.current = visualKeyRef.current;
+      lastEnginePageRef.current = initialGeometry.plan.activePage;
+      engine.layout(initialGeometry.box.width, initialGeometry.box.height, initialGeometry.dpr, initialGeometry.plan.mode);
+      appliedGeometryRef.current = initialGeometry;
+      setAppliedGeometry(initialGeometry);
       setReady(true);
+      callbacksRef.current.onPresentationApplied(initialGeometry.plan);
       callbacksRef.current.onReady(true);
       callbacksRef.current.onNavigationReady({
         next: () => engine?.next(),
@@ -265,7 +356,7 @@ export default function MushafFoldSurface({
     };
 
     void boot().catch((error: unknown) => {
-      if (cancelled || (error instanceof DOMException && error.name === 'AbortError')) return;
+      if (cancelled || isAbortError(error)) return;
       console.error('[mushaf-fold] Integrated surface unavailable; keeping native reader visible.', error);
       callbacksRef.current.onUnavailable('surface-error');
     });
@@ -280,89 +371,73 @@ export default function MushafFoldSurface({
       engineRef.current = null;
       providerRef.current = null;
       boardCanvasRef.current = null;
+      currentSurfaceGeometryRef.current = null;
+      appliedGeometryRef.current = null;
+      pendingCommitRef.current = null;
       setReady(false);
     };
-  }, [coverEnabled, eventRootRef, mode, size.dpr, size.height, size.width, box.height, box.width]);
+  }, [coverEnabled, eventRootRef]);
 
-  /* Page jumps and audio navigation remain reader-owned; physical turns only
-     commit back after the spring has settled. */
-  useEffect(() => {
-    const engine = engineRef.current;
-    const provider = providerRef.current;
-    if (!ready || !engine || !provider || lastEnginePageRef.current === plan.activePage) return undefined;
-    const controller = new AbortController();
-    const activePlan = latestPlanRef.current;
-    const pages = pageWindow(activePlan);
-    const keys = pages.map((pageId) => provider.keyFor(pageId, activePlan.pageWidth, activePlan.pageHeight, size.dpr));
-    void Promise.all(keys.map((key) => provider.prepare(key, controller.signal)))
-      .then(() => {
-        if (controller.signal.aborted) return;
-        engine.setPage(plan.activePage);
-        lastEnginePageRef.current = plan.activePage;
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return;
-        console.error('[mushaf-fold] Target page preparation failed; reverting to native reader.', error);
-        callbacksRef.current.onUnavailable('surface-error');
-      });
-    return () => controller.abort();
-  }, [plan.activePage, plan.pageHeight, plan.pageWidth, ready, size.dpr]);
-
-  /* Keep verse selection, recitation highlighting, and theme changes on the
-     textured pages without restarting the engine or disturbing a live turn. */
+  /* Keep the displayed page surfaces and page mapping on one revision. The
+     previous pair remains mounted until all target pages are ready and the
+     engine has settled, then layout + textures + hit regions commit together. */
   useEffect(() => {
     const provider = providerRef.current;
     const engine = engineRef.current;
     if (!ready || !provider || !engine) return undefined;
     const controller = new AbortController();
     let raf = 0;
-    const activePlan = latestPlanRef.current;
-    const pages = pageWindow(activePlan);
-    const changedVisuals = lastVisualKeyRef.current !== visualKeyRef.current;
-    if (changedVisuals) {
-      provider.invalidate(pages);
-      const board = boardCanvasRef.current;
-      const context = board?.getContext('2d');
-      if (board && context) {
-        context.fillStyle = coverTokensRef.current.lining;
-        context.fillRect(0, 0, board.width, board.height);
-      }
-    }
-    const keys = pages.map((pageId) => provider.keyFor(pageId, activePlan.pageWidth, activePlan.pageHeight, size.dpr));
+    const target = geometry;
+    const pages = pageWindow(target.plan);
+    const keys = pages.map((pageId) => keyForGeometry(provider, pageId, target));
+
     void Promise.all(keys.map((key) => provider.prepare(key, controller.signal)))
       .then(() => {
-        if (controller.signal.aborted) return;
-        const refreshWhenSettled = () => {
+        const waitUntilSettled = () => {
           if (controller.signal.aborted) return;
           if (!engine.isSettled()) {
-            raf = requestAnimationFrame(refreshWhenSettled);
+            raf = requestAnimationFrame(waitUntilSettled);
             return;
           }
-          if (changedVisuals) engine.refreshPages([...pages, 0, -1, -2]);
-          else engine.draw();
-          lastVisualKeyRef.current = visualKeyRef.current;
+          const latest = latestGeometryRef.current;
+          if (!latest || latest.surfaceKey !== target.surfaceKey) return;
+          const applied = appliedGeometryRef.current;
+          const modeChanged = Boolean(applied && applied.plan.mode !== target.plan.mode);
+          const layoutChanged = !applied || applied.layoutKey !== target.layoutKey;
+          const pageChanged = lastEnginePageRef.current !== target.plan.activePage;
+          queuePresentationCommit({
+            geometry: target,
+            pages,
+            applyLayout: layoutChanged || modeChanged,
+            refreshSurfaces: true,
+            setPage: pageChanged,
+          });
         };
-        refreshWhenSettled();
+        waitUntilSettled();
       })
       .catch((error: unknown) => {
-        if (controller.signal.aborted || (error instanceof DOMException && error.name === 'AbortError')) return;
-        console.error('[mushaf-fold] Page refresh failed; reverting to native reader.', error);
+        if (controller.signal.aborted || isAbortError(error)) return;
+        console.error('[mushaf-fold] Page-pair preparation failed; reverting to native reader.', error);
         callbacksRef.current.onUnavailable('surface-error');
       });
+
     return () => {
       controller.abort();
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [plan.key, plan.mode, plan.pageWidth, plan.pageHeight, ready, size.dpr, visualKey]);
+  }, [geometry.surfaceKey, ready]);
 
-  const modeName = mode;
+  const hostStyle = renderedGeometry.box;
   return (
     <div
       ref={hostRef}
       className="mushaf-fold-host"
-      data-mushaf-fold-mode={modeName}
+      data-mushaf-fold-mode={renderedGeometry.plan.mode}
       data-mushaf-fold-ready={ready ? 'true' : 'false'}
-      style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+      data-mushaf-fold-layout-revision={renderedGeometry.layoutKey}
+      data-mushaf-fold-surface-revision={currentSurfaceGeometryRef.current?.surfaceKey ?? ''}
+      data-mushaf-fold-dpr={renderedGeometry.dpr}
+      style={{ left: hostStyle.left, top: hostStyle.top, width: hostStyle.width, height: hostStyle.height }}
     >
       <canvas ref={canvasRef} className="mushaf-fold-canvas" aria-hidden="true" />
       <SurfaceStage

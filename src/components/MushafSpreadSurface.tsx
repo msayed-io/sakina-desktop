@@ -4,6 +4,7 @@ import SakeenahLineSpinner from '@/components/SakeenahLineSpinner';
 import { prefetchQcfFont } from '@/hooks/useQcfFont';
 import { MushafQcfV2LayoutService } from '@/services/MushafQcfV2LayoutService';
 import type { MushafQcfV2Page, MushafQcfV2Word } from '@/services/MushafQcfV2LayoutService';
+import { getMushafBookBox } from '@/services/MushafSpreadPlanner';
 import type { MushafSpreadPlan } from '@/services/MushafSpreadPlanner';
 import MushafPageRenderer from './MushafPageRenderer';
 import type { MushafPageRenderStatus, MushafPageTheme } from './MushafPageRenderer';
@@ -41,6 +42,9 @@ export default function MushafSpreadSurface({
   onWordLongPressEnd,
 }: Props) {
   const pageNumbers = useMemo(() => plan.slots.map((slot) => slot.pageNumber), [plan.slots]);
+  const bookBox = useMemo(() => getMushafBookBox(plan), [plan]);
+  const pageRadius = Math.min(5.5, plan.pageWidth * 0.012);
+  const singleRadius = Math.min(8, plan.pageWidth * 0.018);
   const [statuses, setStatuses] = useState<Record<number, MushafPageRenderStatus>>({});
 
   const handleStatusChange = useCallback((status: MushafPageRenderStatus) => {
@@ -76,21 +80,29 @@ export default function MushafSpreadSurface({
       data-mushaf-display-mode={plan.mode}
       data-mushaf-anchor-page={plan.anchorPage}
       aria-busy={!isReady}
+      style={{
+        '--mushaf-spread-page-radius': `${pageRadius}px`,
+        '--mushaf-single-page-radius': `${singleRadius}px`,
+      } as React.CSSProperties}
     >
       <div
         className={`mushaf-spread-pages ${isReady ? 'mushaf-spread-pages--ready' : 'mushaf-spread-pages--pending'}`}
         aria-hidden={!isReady}
       >
-        {plan.slots.map((slot) => (
+        {plan.slots.map((slot) => {
+          const left = plan.mode === 'spread'
+            ? (slot.side === 'left' ? bookBox.left : bookBox.axisX)
+            : bookBox.left;
+          return (
           <div
             key={`page-slot-${slot.pageNumber}`}
             className={`mushaf-page-slot mushaf-page-slot--${slot.side}`}
             data-mushaf-page-slot={slot.side}
             style={{
-              left: `${slot.left}px`,
-              top: `${slot.top}px`,
-              width: `${slot.width}px`,
-              height: `${slot.height}px`,
+              left: `${left}px`,
+              top: `${bookBox.top}px`,
+              width: `${plan.pageWidth}px`,
+              height: `${plan.pageHeight}px`,
             }}
           >
             <MushafPageRenderer
@@ -106,7 +118,8 @@ export default function MushafSpreadSurface({
               onWordLongPressEnd={onWordLongPressEnd}
             />
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {!isReady && (

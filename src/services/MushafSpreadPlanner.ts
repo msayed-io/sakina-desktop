@@ -50,6 +50,34 @@ export interface MushafSpreadPlan {
   key: string;
 }
 
+export interface MushafBookBox extends MushafRect {
+  axisX: number;
+}
+
+/** One presentation box shared by native pages and the WebGL surface. */
+export function getMushafBookBox(plan: MushafSpreadPlan): MushafBookBox {
+  if (plan.mode === 'single' || plan.slots.length < 2) {
+    const slot = plan.slots[0];
+    const left = slot?.left ?? 0;
+    const top = slot?.top ?? 0;
+    const width = slot?.width ?? plan.pageWidth;
+    const height = slot?.height ?? plan.pageHeight;
+    return { left, top, width, height, axisX: left + width / 2 };
+  }
+
+  const slotLeft = Math.min(...plan.slots.map((slot) => slot.left));
+  const slotRight = Math.max(...plan.slots.map((slot) => slot.left + slot.width));
+  const axisX = (slotLeft + slotRight) / 2;
+  const width = plan.pageWidth * 2;
+  return {
+    left: axisX - width / 2,
+    top: Math.min(...plan.slots.map((slot) => slot.top)),
+    width,
+    height: plan.pageHeight,
+    axisX,
+  };
+}
+
 export interface MushafSpreadPlannerInput {
   activePage: number;
   viewport: Pick<MushafRect, 'width' | 'height'> & Partial<Pick<MushafRect, 'left' | 'top'>>;

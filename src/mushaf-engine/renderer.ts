@@ -20,8 +20,6 @@ const TBLK = 0.14; // block ≈2 cm — as ratios of a 14 cm page
 const TH0 = (14 * Math.PI) / 180;
 const PH0 = (8 * Math.PI) / 180;
 
-const zo = (l: Leaf) => (l.t < 0.5 ? -l.k : l.k + 1);
-
 export interface Renderer {
   draw: () => void;
   layout: (opts: { dpr: number; W: number; H: number; canvasCssWidth: number; canvasCssHeight: number; viewport: { x: number; y: number; w: number; h: number } }) => void;
@@ -31,6 +29,7 @@ export interface Renderer {
 
 export function createRenderer(st: EngineState, pipe: Pipeline, textures: TextureCache): Renderer {
   const { gl, uniforms: u } = pipe;
+  const zo = (l: Leaf) => (l.t < 0.5 ? st.n - l.k : l.k + 1);
 
   const scene = () => {
     const S = st.S;

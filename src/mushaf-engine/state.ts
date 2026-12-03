@@ -12,9 +12,9 @@
  */
 
 /** Mesh columns along the page width (donor `NC`). */
-export const NC = 48;
+export const NC = 64;
 /** Mesh power curve (donor `PW`). */
-export const PW = 1.6;
+export const PW = 2.4;
 
 export type PageKey = number; // native page id 1..604, or structural slot -1/-2/0
 

@@ -8,6 +8,7 @@ import SakeenahLineSpinner from "@/components/SakeenahLineSpinner";
 import { QuranOfflineService } from "@/services/QuranOfflineService";
 import { MushafQcfV2LayoutService } from "@/services/MushafQcfV2LayoutService";
 import { getMushafNavigationTarget } from "@/services/MushafSpreadPlanner";
+import type { MushafSpreadPlan } from "@/services/MushafSpreadPlanner";
 import { useQcfFont, prefetchQcfFont } from "@/hooks/useQcfFont";
 import { useMushafSpreadLayout } from "@/hooks/useMushafSpreadLayout";
 import MushafSpreadSurface from "@/components/MushafSpreadSurface";
@@ -190,6 +191,7 @@ export default function QuranReaderScreen({
   const [coverEnabled] = useState(isMushafCoverEnabled);
   const [foldReady, setFoldReady] = useState(false);
   const [foldFailed, setFoldFailed] = useState(false);
+  const [foldAppliedPlan, setFoldAppliedPlan] = useState<MushafSpreadPlan | null>(null);
 
   // Keep the page canvas on the compositor. A small directional translation
   // plus opacity is deliberately used instead of clip-path, which can trigger
@@ -530,7 +532,7 @@ export default function QuranReaderScreen({
 
   // The layout hook measures the real safe reader rectangle and returns either
   // a one-page plan or a fully-contained fixed-page spread plan.
-  const { setViewportRef, plan: mushafPlan, controlLayout } = useMushafSpreadLayout(currentPage, {
+  const { setViewportRef, plan: mushafPlan, controlLayout, devicePixelRatio } = useMushafSpreadLayout(currentPage, {
     layoutVersion: `${showControls}:${isPlaying}:${playMode}:${showActionCard}:${showReciterModal}`,
   });
   const viewportElementRef = useRef<HTMLElement | null>(null);
@@ -557,7 +559,10 @@ export default function QuranReaderScreen({
 
   const handleFoldReady = useCallback((ready: boolean) => {
     setFoldReady(ready);
-    if (!ready) foldNavigationRef.current = null;
+    if (!ready) {
+      foldNavigationRef.current = null;
+      setFoldAppliedPlan(null);
+    }
   }, []);
   const handleFoldNavigationReady = useCallback((navigation: FoldNavigation | null) => {
     foldNavigationRef.current = navigation;
@@ -565,8 +570,12 @@ export default function QuranReaderScreen({
   const handleFoldUnavailable = useCallback(() => {
     setFoldFailed(true);
     setFoldReady(false);
+    setFoldAppliedPlan(null);
     foldNavigationRef.current = null;
     navigationLockRef.current = false;
+  }, []);
+  const handleFoldPresentationApplied = useCallback((plan: MushafSpreadPlan) => {
+    setFoldAppliedPlan(plan);
   }, []);
   const handleFoldSettledPage = useCallback((pageId: number) => {
     setCurrentPage(pageId);
@@ -1022,6 +1031,8 @@ export default function QuranReaderScreen({
   }, [reciters, surahId]);
 
   const isPrimaryPageReady = !isLoading && pageData !== null && isFontLoaded;
+  const canRenderMushafSurface = Boolean(mushafPlan && controlLayout && (isPrimaryPageReady || foldReady));
+  const displayedMushafPlan = foldReady && foldAppliedPlan ? foldAppliedPlan : mushafPlan;
   const isOpeningPage = currentPage === 1 || currentPage === 2;
   const isSideRailLayout = controlLayout?.mode === 'side-rail' && mushafPlan?.mode === 'spread';
   const stageStyle = controlLayout
@@ -1092,7 +1103,7 @@ export default function QuranReaderScreen({
             onLostPointerCapture={foldReady ? undefined : cancelReaderSwipe}
           >
             <div className={`mushaf-spread-measure ${foldReady ? 'mushaf-fold-active' : ''}`} style={stageStyle}>
-              {!isPrimaryPageReady || !mushafPlan || !controlLayout ? (
+              {!canRenderMushafSurface || !mushafPlan || !displayedMushafPlan || !controlLayout ? (
                 <div className="mushaf-spread-loader" role="status" aria-live="polite">
                   <SakeenahLineSpinner size={40} color={activeTheme.accent} label="جارٍ تحميل صفحة القرآن" />
                   <span className={`text-xs font-sans opacity-60 ${activeTheme.accent}`}>
@@ -1106,8 +1117,8 @@ export default function QuranReaderScreen({
               ) : (
                 <>
                   <MushafSpreadSurface
-                    key={mushafPlan.key}
-                    plan={mushafPlan}
+                    key={displayedMushafPlan.key}
+                    plan={displayedMushafPlan}
                     activePageData={pageData}
                     theme={mushafPageTheme}
                     loadingAccentClassName={activeTheme.accent}
@@ -1120,6 +1131,7 @@ export default function QuranReaderScreen({
                   {foldEnabled && !foldFailed && (
                     <MushafFoldSurface
                       plan={mushafPlan}
+                      devicePixelRatio={devicePixelRatio}
                       theme={mushafPageTheme}
                       themeRevision={`${themeId}:${appColorScheme}`}
                       pageBackground={mushafPageTheme.paperStops[1]}
@@ -1133,6 +1145,7 @@ export default function QuranReaderScreen({
                       onUnavailable={handleFoldUnavailable}
                       onReady={handleFoldReady}
                       onNavigationReady={handleFoldNavigationReady}
+                      onPresentationApplied={handleFoldPresentationApplied}
                     />
                   )}
                 </>

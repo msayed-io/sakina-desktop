@@ -40,7 +40,7 @@ export interface FoldEngine {
   closeBook: () => void;
   canTurn: (dir: 1 | -1) => boolean;
   refreshPages: (keys: PageKey[]) => void;
-  layout: (width: number, height: number, dpr: number) => void;
+  layout: (width: number, height: number, dpr: number, mode?: 'spread' | 'single') => void;
   draw: () => void;
   isSettled: () => boolean;
   stats: () => { textures: { entries: number; bytes: number }; leaves: number; rest: number };
@@ -168,10 +168,10 @@ export async function createFoldEngine(options: FoldEngineOptions): Promise<Fold
       textures.invalidate(keys);
       renderer.draw();
     },
-    layout: (width, height, dpr) => {
+    layout: (width, height, dpr, mode) => {
       st.W = width;
       st.H = height;
-      book.layout({ width, height, dpr });
+      book.layout({ width, height, dpr, mode });
       renderer.draw();
     },
     draw: renderer.draw,

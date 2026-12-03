@@ -21,6 +21,7 @@ export interface HostRect {
   width: number;
   height: number;
   dpr: number;
+  mode?: 'spread' | 'single';
 }
 
 export interface BookHost {
@@ -156,6 +157,7 @@ export function createBook(
 
   const layout = (next: HostRect) => {
     rect = next;
+    if (next.mode) host.mode = next.mode;
     if (st.act.size) {
       st.pendingLayout = true;
       return;

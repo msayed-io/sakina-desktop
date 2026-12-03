@@ -17,6 +17,7 @@ import { buildFontCss } from './fonts';
 import type { SurfaceStageLease } from './SurfaceStage';
 
 export type NativePageId = number;
+export type OmittedBorderEdge = 'left' | 'right' | null;
 
 export interface SurfaceStage {
   /**
@@ -35,6 +36,7 @@ export interface SurfaceKey {
   themeRevision: string;
   fontRevision: string;
   visualRevision: string;
+  omittedBorderEdge: OmittedBorderEdge;
 }
 
 export interface PreparedSurface {
@@ -50,13 +52,13 @@ export interface SurfaceProvider {
   prepare(key: SurfaceKey, signal: AbortSignal): Promise<PreparedSurface>;
   getPrepared(key: SurfaceKey): PreparedSurface | undefined;
   /** Cheap identity for callers that need a stable cache key. */
-  keyFor(pageId: NativePageId, cssWidth: number, cssHeight: number, scale: number): SurfaceKey;
+  keyFor(pageId: NativePageId, cssWidth: number, cssHeight: number, scale: number, omittedBorderEdge?: OmittedBorderEdge): SurfaceKey;
   invalidate(pages?: NativePageId[]): void;
   dispose(): void;
 }
 
 const keyOf = (k: SurfaceKey) =>
-  `${k.pageId}|${k.width.toFixed(2)}|${k.height.toFixed(2)}|${k.scale.toFixed(2)}|${k.themeRevision}|${k.fontRevision}|${k.visualRevision}`;
+  `${k.pageId}|${k.width.toFixed(2)}|${k.height.toFixed(2)}|${k.scale.toFixed(2)}|${k.themeRevision}|${k.fontRevision}|${k.visualRevision}|${k.omittedBorderEdge ?? 'none'}`;
 
 export interface ProviderOptions {
   stage: SurfaceStage;
@@ -71,6 +73,9 @@ export interface ProviderOptions {
   themeRevision: () => string;
   visualRevision: () => string;
   fontRevision: (pageId: NativePageId) => string;
+  omittedBorderEdge?: (pageId: NativePageId) => OmittedBorderEdge;
+  /** Reject a completed capture if its layout/theme snapshot is no longer current. */
+  isCurrentKey?: (key: SurfaceKey) => boolean;
   /** Cap on retained surfaces (each one is a page-sized canvas). */
   maxEntries?: number;
   baseUrl?: string;
@@ -81,7 +86,7 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
   const pending = new Map<string, { promise: Promise<PreparedSurface>; signal: AbortSignal }>();
   const maxEntries = options.maxEntries ?? 6;
 
-  const keyFor = (pageId: NativePageId, cssWidth: number, cssHeight: number, scale: number): SurfaceKey => ({
+  const keyFor = (pageId: NativePageId, cssWidth: number, cssHeight: number, scale: number, omittedBorderEdge?: OmittedBorderEdge): SurfaceKey => ({
     pageId,
     width: cssWidth,
     height: cssHeight,
@@ -89,6 +94,9 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
     themeRevision: options.themeRevision(),
     fontRevision: options.fontRevision(pageId),
     visualRevision: options.visualRevision(),
+    omittedBorderEdge: omittedBorderEdge === undefined
+      ? options.omittedBorderEdge?.(pageId) ?? null
+      : omittedBorderEdge,
   });
 
   const evict = () => {
@@ -120,6 +128,7 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
           paperStops: options.paperStops(),
           paperFiber: options.paperFiber(),
           paperEdge: options.paperEdge(),
+          omitBorderEdge: key.omittedBorderEdge,
           images: options.images(),
         });
         if (!emitted.stats.textRuns) throw new Error('surface-empty-page');
@@ -130,6 +139,11 @@ export function createSurfaceProvider(options: ProviderOptions): SurfaceProvider
           canvas.width = 1;
           canvas.height = 1;
           throw new DOMException('aborted', 'AbortError');
+        }
+        if (options.isCurrentKey && !options.isCurrentKey(key)) {
+          canvas.width = 1;
+          canvas.height = 1;
+          throw new DOMException('stale-surface-revision', 'AbortError');
         }
         const surface: PreparedSurface = {
           key,

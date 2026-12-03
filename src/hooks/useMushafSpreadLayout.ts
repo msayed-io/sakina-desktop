@@ -21,6 +21,7 @@ interface MushafSpreadGeometry {
   viewport: MushafRect;
   segments?: MushafRect[];
   hasSeparatingFeature: boolean;
+  devicePixelRatio: number;
 }
 
 interface SegmentMeasurement {
@@ -37,7 +38,7 @@ export interface UseMushafSpreadLayoutOptions {
 }
 
 function sameNumber(left: number, right: number): boolean {
-  return Math.abs(left - right) < 0.25;
+  return Math.abs(left - right) < 1 / 64;
 }
 
 function sameRect(left: MushafRect, right: MushafRect): boolean {
@@ -48,7 +49,9 @@ function sameRect(left: MushafRect, right: MushafRect): boolean {
 }
 
 function sameGeometry(left: MushafSpreadGeometry | null, right: MushafSpreadGeometry): boolean {
-  if (!left || !sameRect(left.viewport, right.viewport) || left.hasSeparatingFeature !== right.hasSeparatingFeature) return false;
+  if (!left || !sameRect(left.viewport, right.viewport)
+    || left.hasSeparatingFeature !== right.hasSeparatingFeature
+    || Math.abs(left.devicePixelRatio - right.devicePixelRatio) >= 0.001) return false;
   if ((left.segments?.length ?? 0) !== (right.segments?.length ?? 0)) return false;
   return (left.segments ?? []).every((segment, index) => sameRect(segment, right.segments?.[index] ?? segment));
 }
@@ -147,6 +150,7 @@ export function useMushafSpreadLayout(
   setViewportRef: (element: HTMLDivElement | null) => void;
   plan: MushafSpreadPlan | null;
   controlLayout: MushafControlLayout | null;
+  devicePixelRatio: number;
 } {
   const [viewportElement, setViewportElement] = useState<HTMLDivElement | null>(null);
   const [geometry, setGeometry] = useState<MushafSpreadGeometry | null>(null);
@@ -173,6 +177,7 @@ export function useMushafSpreadLayout(
         viewport: localViewport,
         segments: segmentMeasurement.segments,
         hasSeparatingFeature: segmentMeasurement.hasSeparatingFeature,
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3),
       };
       setGeometry((current) => (sameGeometry(current, next) ? current : next));
     };
@@ -227,5 +232,6 @@ export function useMushafSpreadLayout(
     setViewportRef,
     plan: adaptivePlan?.spreadPlan ?? null,
     controlLayout: adaptivePlan?.controlLayout ?? null,
+    devicePixelRatio: geometry?.devicePixelRatio ?? (typeof window === 'undefined' ? 1 : Math.min(window.devicePixelRatio || 1, 3)),
   };
 }
