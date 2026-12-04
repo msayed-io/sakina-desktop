@@ -41,6 +41,7 @@ interface Waiter {
   reject: (err: unknown) => void;
   signal: AbortSignal;
   onAbort: () => void;
+  observer?: MutationObserver;
 }
 
 interface PageRenderErrorBoundaryProps {
@@ -68,6 +69,22 @@ class PageRenderErrorBoundary extends Component<PageRenderErrorBoundaryProps, Pa
   }
 }
 
+function getReadyLivePage(pageId: number, cssWidth: number, cssHeight: number): HTMLElement | null {
+  const page = document.querySelector<HTMLElement>(
+    `.mushaf-spread-surface[aria-busy="false"] .mushaf-spread-pages--ready .qcf-page[data-mushaf-page="${pageId}"]`,
+  );
+  if (!page) return null;
+  const rect = page.getBoundingClientRect();
+  const style = getComputedStyle(page);
+  const fontReady = document.fonts.check(`${style.fontSize} "${style.fontFamily.replaceAll('"', '')}"`);
+  return Math.abs(rect.width - cssWidth) < 0.75
+    && Math.abs(rect.height - cssHeight) < 0.75
+    && fontReady
+    && page.querySelector('.qcf-word')
+    ? page
+    : null;
+}
+
 const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage(
   { theme, highlightedVerseKey, selectedVerseKey, playingVerseKey, pageWidthEm = 17 },
   ref,
@@ -86,8 +103,14 @@ const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage
   }, []);
 
   const acquire = useCallback(
-    (pageId: number, cssWidth: number, cssHeight: number, signal: AbortSignal) =>
+      (pageId: number, cssWidth: number, cssHeight: number, signal: AbortSignal) =>
       new Promise<SurfaceStageLease>((resolve, reject) => {
+        const livePage = getReadyLivePage(pageId, cssWidth, cssHeight);
+        if (livePage && !signal.aborted) {
+          resolve({ element: livePage, release: () => undefined });
+          return;
+        }
+
         const previous = waiters.current.get(pageId);
         if (previous) {
           previous.signal.removeEventListener('abort', previous.onAbort);
@@ -102,6 +125,7 @@ const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage
           const waiter = waiters.current.get(pageId);
           if (!waiter || waiter.nonce !== requestNonce) return;
           waiters.current.delete(pageId);
+          waiter.observer?.disconnect();
           signal.removeEventListener('abort', onAbort);
           clearOwnedPage(pageId, requestNonce);
           reject(new DOMException('aborted', 'AbortError'));
@@ -113,6 +137,23 @@ const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage
           onAbort();
           return;
         }
+
+        waiter.observer = new MutationObserver(() => {
+          const currentWaiter = waiters.current.get(pageId);
+          const page = getReadyLivePage(pageId, cssWidth, cssHeight);
+          if (!page || currentWaiter !== waiter || signal.aborted) return;
+          waiter.observer?.disconnect();
+          waiters.current.delete(pageId);
+          signal.removeEventListener('abort', onAbort);
+          clearOwnedPage(pageId, requestNonce);
+          resolve({ element: page, release: () => undefined });
+        });
+        waiter.observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['aria-busy'],
+        });
 
         setPages((current) => [
           ...current.filter((page) => page.pageId !== pageId),
@@ -136,6 +177,7 @@ const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage
 
     if (status.error) {
       waiters.current.delete(status.pageNumber);
+      waiter.observer?.disconnect();
       waiter.signal.removeEventListener('abort', waiter.onAbort);
       clearOwnedPage(status.pageNumber, requestNonce);
       waiter.reject(new Error(status.error));
@@ -146,6 +188,7 @@ const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage
     const node = nodes.current.get(status.pageNumber);
     if (!node) {
       waiters.current.delete(status.pageNumber);
+      waiter.observer?.disconnect();
       waiter.signal.removeEventListener('abort', waiter.onAbort);
       clearOwnedPage(status.pageNumber, requestNonce);
       waiter.reject(new Error(`surface-stage-node-missing:${status.pageNumber}`));
@@ -158,12 +201,14 @@ const SurfaceStage = forwardRef<SurfaceStageHandle, Props>(function SurfaceStage
       const el = node.querySelector<HTMLElement>('.qcf-page');
       if (!el) {
         waiters.current.delete(status.pageNumber);
+        waiter.observer?.disconnect();
         waiter.signal.removeEventListener('abort', waiter.onAbort);
         clearOwnedPage(status.pageNumber, requestNonce);
         waiter.reject(new Error(`surface-stage-page-missing:${status.pageNumber}`));
         return;
       }
       waiters.current.delete(status.pageNumber);
+      waiter.observer?.disconnect();
       waiter.signal.removeEventListener('abort', waiter.onAbort);
       waiter.resolve({
         element: el,

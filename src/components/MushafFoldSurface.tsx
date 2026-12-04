@@ -12,6 +12,16 @@ const PAGE_COUNT = 604;
 const COVER_ART = publicAssetUrl('images/mushaf/cover-medallion.png');
 const HEADER_FRAME = publicAssetUrl('images/quran/surah-header-frame.webp');
 
+function preloadCoverArtwork(): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.decoding = 'sync';
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = COVER_ART;
+  });
+}
+
 interface FoldApi {
   setPage: (pageId: number) => void;
   next: () => void;
@@ -78,6 +88,12 @@ function pageWindow(plan: MushafSpreadPlan): number[] {
   return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 }
 
+function initialPageSet(plan: MushafSpreadPlan): number[] {
+  const visiblePages = [...new Set(plan.slots.map((slot) => slot.pageNumber))]
+    .filter((pageId) => Number.isInteger(pageId) && pageId >= 1 && pageId <= PAGE_COUNT);
+  return visiblePages.length > 0 ? visiblePages : [plan.activePage];
+}
+
 function omittedHingeEdge(plan: MushafSpreadPlan, pageId: number): 'left' | 'right' | null {
   if (plan.mode !== 'spread' || pageId < 1) return null;
   // Odd pages are on the right and even pages on the left; omit only their
@@ -136,6 +152,7 @@ export default function MushafFoldSurface({
   const lastEnginePageRef = useRef(plan.activePage);
   const appliedGeometryRef = useRef<GeometrySnapshot | null>(null);
   const currentSurfaceGeometryRef = useRef<GeometrySnapshot | null>(null);
+  const readyPageIdsRef = useRef<Set<number>>(new Set());
   const latestGeometryRef = useRef<GeometrySnapshot | null>(null);
   const pendingCommitRef = useRef<PendingPresentationCommit | null>(null);
   const [ready, setReady] = useState(false);
@@ -200,7 +217,10 @@ export default function MushafFoldSurface({
       return;
     }
 
-    if (commit.refreshSurfaces) currentSurfaceGeometryRef.current = commit.geometry;
+    if (commit.refreshSurfaces) {
+      currentSurfaceGeometryRef.current = commit.geometry;
+      readyPageIdsRef.current = new Set(commit.pages);
+    }
     if (commit.applyLayout) {
       engine.layout(commit.geometry.box.width, commit.geometry.box.height, commit.geometry.dpr, commit.geometry.plan.mode);
     }
@@ -227,6 +247,7 @@ export default function MushafFoldSurface({
     let engine: FoldApi | null = null;
 
     const boot = async () => {
+      const coverArtwork = coverEnabled ? preloadCoverArtwork() : undefined;
       const [{ createFoldEngine }, { createSurfaceProvider }] = await Promise.all([
         import('@/mushaf-engine/engine'),
         import('@/mushaf-surface/surfaceProvider'),
@@ -279,6 +300,7 @@ export default function MushafFoldSurface({
 
       const surfaceFor = (pageId: number) => {
         if (pageId === 0) return boardCanvas;
+        if (pageId > 0 && !readyPageIdsRef.current.has(pageId)) return null;
         const surfaceGeometry = currentSurfaceGeometryRef.current ?? latestGeometryRef.current;
         if (!surfaceGeometry || !provider) return null;
         const key = keyForGeometry(provider, pageId, surfaceGeometry);
@@ -288,7 +310,10 @@ export default function MushafFoldSurface({
       let initialGeometry = latestGeometryRef.current;
       if (!initialGeometry) throw new Error('reader-geometry-not-ready');
       while (!cancelled) {
-        const pages = pageWindow(initialGeometry.plan);
+        // Only the page(s) that must be painted on the first frame block the
+        // fold handoff. Neighbouring pages are still warmed after the engine
+        // is visible, so the book, cover and page-turn system remain intact.
+        const pages = initialPageSet(initialGeometry.plan);
         const keys = pages.map((pageId) => keyForGeometry(provider as SurfaceProvider, pageId, initialGeometry as GeometrySnapshot));
         try {
           await Promise.all(keys.map((key) => (provider as SurfaceProvider).prepare(key, controller.signal)));
@@ -310,6 +335,7 @@ export default function MushafFoldSurface({
       if (cancelled || !canvasRef.current || !hostRef.current) return;
 
       currentSurfaceGeometryRef.current = initialGeometry;
+      readyPageIdsRef.current = new Set(initialPageSet(initialGeometry.plan));
       engine = await createFoldEngine({
         canvas: canvasRef.current,
         hit: hostRef.current,
@@ -332,6 +358,7 @@ export default function MushafFoldSurface({
           if (!cancelled) callbacksRef.current.onUnavailable(reason);
         },
         coverArtworkUrl: COVER_ART,
+        coverArtwork,
       });
       if (cancelled) {
         engine.dispose();
@@ -372,6 +399,7 @@ export default function MushafFoldSurface({
       providerRef.current = null;
       boardCanvasRef.current = null;
       currentSurfaceGeometryRef.current = null;
+      readyPageIdsRef.current = new Set();
       appliedGeometryRef.current = null;
       pendingCommitRef.current = null;
       setReady(false);
@@ -379,8 +407,9 @@ export default function MushafFoldSurface({
   }, [coverEnabled, eventRootRef]);
 
   /* Keep the displayed page surfaces and page mapping on one revision. The
-     previous pair remains mounted until all target pages are ready and the
-     engine has settled, then layout + textures + hit regions commit together. */
+     visible pair commits together after the engine settles; turn-neighbour
+     surfaces are warmed afterward and cannot be used until their textures have
+     been refreshed for this exact geometry/theme revision. */
   useEffect(() => {
     const provider = providerRef.current;
     const engine = engineRef.current;
@@ -389,9 +418,13 @@ export default function MushafFoldSurface({
     let raf = 0;
     const target = geometry;
     const pages = pageWindow(target.plan);
-    const keys = pages.map((pageId) => keyForGeometry(provider, pageId, target));
+    const visiblePages = initialPageSet(target.plan);
+    const visibleSet = new Set(visiblePages);
+    const visibleKeys = visiblePages.map((pageId) => keyForGeometry(provider, pageId, target));
+    const warmPages = pages.filter((pageId) => !visibleSet.has(pageId));
+    const warmKeys = warmPages.map((pageId) => keyForGeometry(provider, pageId, target));
 
-    void Promise.all(keys.map((key) => provider.prepare(key, controller.signal)))
+    void Promise.all(visibleKeys.map((key) => provider.prepare(key, controller.signal)))
       .then(() => {
         const waitUntilSettled = () => {
           if (controller.signal.aborted) return;
@@ -407,17 +440,40 @@ export default function MushafFoldSurface({
           const pageChanged = lastEnginePageRef.current !== target.plan.activePage;
           queuePresentationCommit({
             geometry: target,
-            pages,
+            pages: visiblePages,
             applyLayout: layoutChanged || modeChanged,
             refreshSurfaces: true,
             setPage: pageChanged,
           });
+
+          if (warmKeys.length > 0) {
+            void Promise.all(warmKeys.map((key) => provider.prepare(key, controller.signal)))
+              .then(() => {
+                const refreshWarmPages = () => {
+                  if (controller.signal.aborted) return;
+                  const latestGeometry = latestGeometryRef.current;
+                  if (!latestGeometry || latestGeometry.surfaceKey !== target.surfaceKey) return;
+                  if (appliedGeometryRef.current?.surfaceKey !== target.surfaceKey || !engine.isSettled()) {
+                    raf = requestAnimationFrame(refreshWarmPages);
+                    return;
+                  }
+                  readyPageIdsRef.current = new Set([...visiblePages, ...warmPages]);
+                  engine.refreshPages(warmPages);
+                };
+                refreshWarmPages();
+              })
+              .catch((error: unknown) => {
+                if (controller.signal.aborted || isAbortError(error)) return;
+                console.error('[mushaf-fold] Neighboring page preparation failed; keeping the native reader available.', error);
+                callbacksRef.current.onUnavailable('surface-error');
+              });
+          }
         };
         waitUntilSettled();
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted || isAbortError(error)) return;
-        console.error('[mushaf-fold] Page-pair preparation failed; reverting to native reader.', error);
+        console.error('[mushaf-fold] Visible page preparation failed; reverting to native reader.', error);
         callbacksRef.current.onUnavailable('surface-error');
       });
 

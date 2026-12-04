@@ -35,6 +35,7 @@
   visibility: hidden;
 }
 
+.mushaf-fold-pending .mushaf-spread-surface,
 .mushaf-fold-active .mushaf-spread-surface {
   opacity: 0;
 }

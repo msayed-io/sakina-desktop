@@ -57,7 +57,15 @@ export function createTextureCache(pipe: Pipeline, host: EngineHost): TextureCac
     if (hit) return hit.texture;
 
     let cn = host.paint(key, 0, 0);
-    if (!cn) throw new Error('surface-not-ready');
+    if (!cn) {
+      // At rest, a leaf's reverse face is not rasterized. Use the theme-matched
+      // paper board only for that unprepared texture slot so WebGL can present
+      // the real folded spread as soon as its visible page surfaces are ready.
+      // Page-turn availability still checks real provider surfaces, and a
+      // missing structural/cover surface remains a hard error.
+      if (key <= 0) throw new Error('surface-not-ready');
+      return tex(0);
+    }
 
     if (!G2) {
       const cap = key < 0

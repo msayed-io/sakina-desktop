@@ -31,6 +31,8 @@ export interface FoldEngineOptions {
   onFail?: (reason: 'context-lost' | 'surface-error' | 'unsupported') => void;
   reducedMotion?: boolean;
   coverArtworkUrl: string;
+  /** Optional preload started while the reader's page surfaces are prepared. */
+  coverArtwork?: Promise<HTMLImageElement | null>;
 }
 
 export interface FoldEngine {
@@ -66,13 +68,16 @@ export async function createFoldEngine(options: FoldEngineOptions): Promise<Fold
   /* Cover artwork is not merely stored: its decoded image seeds the painter
      before the initial engine build can request either cover surface. */
   if (options.withCover) {
-    const coverArt = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image();
-      img.decoding = 'sync';
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('cover-art-missing'));
-      img.src = options.coverArtworkUrl;
-    });
+    const coverArt = options.coverArtwork
+      ? await options.coverArtwork
+      : await new Promise<HTMLImageElement>((resolve, reject) => {
+          const img = new Image();
+          img.decoding = 'sync';
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('cover-art-missing'));
+          img.src = options.coverArtworkUrl;
+        });
+    if (!coverArt) throw new Error('cover-art-missing');
     bindCoverPainter({
       theme: options.theme,
       coverPixels: (key: PageKey) => coverPixels(st, pipe.gl, pipe.G2, key),

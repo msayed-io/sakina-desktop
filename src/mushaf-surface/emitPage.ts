@@ -54,7 +54,6 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
   const H = Math.round((options.box?.height ?? rootRect.height) * 100) / 100;
   const scale = options.scale;
   const paperStops = options.paperStops ?? [options.background, options.background, options.background];
-  const paperFiber = options.paperFiber ?? '#72604c';
   const paperEdge = options.paperEdge ?? 'rgba(43, 26, 16, 0.12)';
 
   const measurer = document.createElement('canvas').getContext('2d') as CanvasRenderingContext2D;
@@ -164,14 +163,9 @@ export function emitPageSvg(rootEl: HTMLElement, options: EmitOptions): EmittedP
     `<linearGradient id="qcf-paper-gradient" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0%" stop-color="${paperStops[0]}"/><stop offset="56%" stop-color="${paperStops[1]}"/><stop offset="100%" stop-color="${paperStops[2]}"/>` +
     `</linearGradient>` +
-    `<pattern id="qcf-paper-fibres" patternUnits="userSpaceOnUse" width="128" height="128">` +
-    `<path d="M7 11h7 M24 38h3 M41 17v4 M56 62h5 M73 29v3 M91 83h4 M111 45v5 M13 101h4 M35 119v3 M67 104h6 M84 12h3 M102 117h5" fill="none" stroke="${paperFiber}" stroke-width="0.7" stroke-linecap="round" opacity="0.13"/>` +
-    `<path d="M18 73v2 M48 92v3 M78 51h2 M118 99v2 M29 28h2 M96 67v3" fill="none" stroke="${paperFiber}" stroke-width="0.55" stroke-linecap="round" opacity="0.08"/>` +
-    `</pattern>` +
     `</defs>` +
     `<style>${STYLE_PLACEHOLDER}</style>` +
     `<rect width="${W}" height="${H}" fill="url(#qcf-paper-gradient)"/>` +
-    `<rect width="${W}" height="${H}" fill="url(#qcf-paper-fibres)"/>` +
     parts.join('') +
     border +
     `</svg>`;

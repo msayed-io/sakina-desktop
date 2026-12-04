@@ -72,7 +72,7 @@ export interface FaceRequest {
  * The families are resolved by their real names, never by guessing.
  */
 export async function buildFontCss(faces: FaceRequest[], baseUrl = ''): Promise<string> {
-  const rules: string[] = [];
+  const rules: Promise<string>[] = [];
   const seen = new Set<string>();
   for (const face of faces) {
     const qcf = /QCF_P(\d{3})/.exec(face.family);
@@ -80,13 +80,10 @@ export async function buildFontCss(faces: FaceRequest[], baseUrl = ''): Promise<
       const family = `QCF_P${qcf[1]}`;
       if (seen.has(family)) continue;
       seen.add(family);
-      try {
-        const b64 = await qcfFace(Number(qcf[1]));
-        rules.push(`@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${b64}) format('woff2');font-weight:400;font-style:normal;font-display:block}`);
-      } catch {
-        // A missing page face is a surface error, never a silent fallback.
-        throw new Error(`qcf-face-missing:${family}`);
-      }
+      rules.push(qcfFace(Number(qcf[1])).then(
+        (b64) => `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${b64}) format('woff2');font-weight:400;font-style:normal;font-display:block}`,
+        () => { throw new Error(`qcf-face-missing:${family}`); },
+      ));
       continue;
     }
     for (const name of Object.keys(STATIC_FACES)) {
@@ -96,12 +93,13 @@ export async function buildFontCss(faces: FaceRequest[], baseUrl = ''): Promise<
       const pending = staticFace(name, face.weight, baseUrl);
       if (!pending) continue;
       seen.add(key);
-      const b64 = await pending;
       const resolved = (STATIC_FACES[name].find((f) => f.weight === face.weight) ?? STATIC_FACES[name][0]).weight;
-      rules.push(`@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${b64}) format('woff2');font-weight:${resolved};font-style:normal;font-display:block}`);
+      rules.push(pending.then(
+        (b64) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${b64}) format('woff2');font-weight:${resolved};font-style:normal;font-display:block}`,
+      ));
     }
   }
-  return rules.join('');
+  return (await Promise.all(rules)).join('');
 }
 
 /** Drops cached bytes for a page after its font revision changes. */

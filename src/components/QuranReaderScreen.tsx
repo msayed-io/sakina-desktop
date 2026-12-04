@@ -1035,6 +1035,7 @@ export default function QuranReaderScreen({
   const displayedMushafPlan = foldReady && foldAppliedPlan ? foldAppliedPlan : mushafPlan;
   const isOpeningPage = currentPage === 1 || currentPage === 2;
   const isSideRailLayout = controlLayout?.mode === 'side-rail' && mushafPlan?.mode === 'spread';
+  const foldBootPending = foldEnabled && !foldFailed && !foldReady;
   const stageStyle = controlLayout
     ? {
         left: `${controlLayout.stage.left}px`,
@@ -1048,6 +1049,9 @@ export default function QuranReaderScreen({
     : mushafPlan
       ? `${mushafPlan.mode}-${mushafPlan.anchorPage}`
       : `mushaf-measuring-${currentPage}`;
+  const readerThemeClasses = appColorScheme === 'dark'
+    ? 'bg-[#181412] text-[#ece7de]'
+    : `${activeTheme.bg} ${activeTheme.text}`;
 
   return (
     <motion.div
@@ -1056,7 +1060,7 @@ export default function QuranReaderScreen({
       animate={{ opacity: 1, filter: 'blur(0px)' }}
       exit={{ opacity: 0, filter: 'blur(5px)' }}
       transition={{ duration: 0.4 }}
-      className={`fixed inset-0 w-full h-[100dvh] overflow-hidden flex flex-col justify-center px-4 sm:px-8 font-sans transition-colors duration-500 ${activeTheme.bg} ${activeTheme.text}`}
+      className={`fixed inset-0 w-full h-[100dvh] overflow-hidden flex flex-col justify-center px-4 sm:px-8 font-sans transition-colors duration-500 ${readerThemeClasses}`}
       data-sakina-immersive-screen="quran-reader"
       data-mushaf-tone={mushafPageTheme.isDark ? "dark" : "light"}
       dir="rtl"
@@ -1102,7 +1106,7 @@ export default function QuranReaderScreen({
             onPointerCancel={foldReady ? undefined : cancelReaderSwipe}
             onLostPointerCapture={foldReady ? undefined : cancelReaderSwipe}
           >
-            <div className={`mushaf-spread-measure ${foldReady ? 'mushaf-fold-active' : ''}`} style={stageStyle}>
+            <div className={`mushaf-spread-measure ${foldReady ? 'mushaf-fold-active' : ''} ${foldBootPending ? 'mushaf-fold-pending' : ''}`} style={stageStyle}>
               {!canRenderMushafSurface || !mushafPlan || !displayedMushafPlan || !controlLayout ? (
                 <div className="mushaf-spread-loader" role="status" aria-live="polite">
                   <SakeenahLineSpinner size={40} color={activeTheme.accent} label="جارٍ تحميل صفحة القرآن" />
@@ -1128,29 +1132,37 @@ export default function QuranReaderScreen({
                     onWordLongPressStart={handleWordLongPressStart}
                     onWordLongPressEnd={handleWordLongPressEnd}
                   />
-                  {foldEnabled && !foldFailed && (
-                    <MushafFoldSurface
-                      plan={mushafPlan}
-                      devicePixelRatio={devicePixelRatio}
-                      theme={mushafPageTheme}
-                      themeRevision={`${themeId}:${appColorScheme}`}
-                      pageBackground={mushafPageTheme.paperStops[1]}
-                      coverTokens={coverTokens}
-                      coverEnabled={coverEnabled}
-                      highlightedVerseKey={highlightedVerseKey}
-                      selectedVerseKey={selectedVerseForAction?.verse_key ?? null}
-                      playingVerseKey={playingVerseKey}
-                      eventRootRef={viewportElementRef}
-                      onSettledPage={handleFoldSettledPage}
-                      onUnavailable={handleFoldUnavailable}
-                      onReady={handleFoldReady}
-                      onNavigationReady={handleFoldNavigationReady}
-                      onPresentationApplied={handleFoldPresentationApplied}
-                    />
-                  )}
                 </>
               )}
+              {foldBootPending && canRenderMushafSurface && (
+                <div className="mushaf-spread-loader" role="status" aria-live="polite">
+                  <SakeenahLineSpinner size={40} color={activeTheme.accent} label="جارٍ تجهيز المصحف المطوي" />
+                  <span className={`text-xs font-sans opacity-60 ${activeTheme.accent}`}>
+                    جارٍ تجهيز صفحات المصحف...
+                  </span>
+                </div>
+              )}
             </div>
+            {foldEnabled && !foldFailed && mushafPlan && controlLayout && (
+              <MushafFoldSurface
+                plan={mushafPlan}
+                devicePixelRatio={devicePixelRatio}
+                theme={mushafPageTheme}
+                themeRevision={`${themeId}:${appColorScheme}`}
+                pageBackground={mushafPageTheme.paperStops[1]}
+                coverTokens={coverTokens}
+                coverEnabled={coverEnabled}
+                highlightedVerseKey={highlightedVerseKey}
+                selectedVerseKey={selectedVerseForAction?.verse_key ?? null}
+                playingVerseKey={playingVerseKey}
+                eventRootRef={viewportElementRef}
+                onSettledPage={handleFoldSettledPage}
+                onUnavailable={handleFoldUnavailable}
+                onReady={handleFoldReady}
+                onNavigationReady={handleFoldNavigationReady}
+                onPresentationApplied={handleFoldPresentationApplied}
+              />
+            )}
             {isSideRailLayout && (
               <MushafSpreadControlRail
                 layout={controlLayout}
