@@ -1031,20 +1031,20 @@ html[data-theme] [data-mushaf-tone="dark"] .cut-crystal-capsule.sk-rim:active {
 
 .mushaf-spread-surface[data-mushaf-display-mode='spread'] .mushaf-page-slot--left .qcf-page {
   border-right: 0;
-  border-top-left-radius: var(--mushaf-spread-page-radius, 5.5px);
-  border-bottom-left-radius: var(--mushaf-spread-page-radius, 5.5px);
+  border-top-left-radius: var(--mushaf-spread-page-radius, 16px);
+  border-bottom-left-radius: var(--mushaf-spread-page-radius, 16px);
   box-shadow: none;
 }
 
 .mushaf-spread-surface[data-mushaf-display-mode='spread'] .mushaf-page-slot--right .qcf-page {
   border-left: 0;
-  border-top-right-radius: var(--mushaf-spread-page-radius, 5.5px);
-  border-bottom-right-radius: var(--mushaf-spread-page-radius, 5.5px);
+  border-top-right-radius: var(--mushaf-spread-page-radius, 16px);
+  border-bottom-right-radius: var(--mushaf-spread-page-radius, 16px);
   box-shadow: none;
 }
 
 .mushaf-spread-surface[data-mushaf-display-mode='single'] .mushaf-page-slot--single .qcf-page {
-  border-radius: var(--mushaf-single-page-radius, 8px);
+  border-radius: var(--mushaf-single-page-radius, 16px);
 }
 
 .mushaf-spread-pages--pending {

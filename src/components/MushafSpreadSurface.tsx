@@ -43,8 +43,8 @@ export default function MushafSpreadSurface({
 }: Props) {
   const pageNumbers = useMemo(() => plan.slots.map((slot) => slot.pageNumber), [plan.slots]);
   const bookBox = useMemo(() => getMushafBookBox(plan), [plan]);
-  const pageRadius = Math.min(5.5, plan.pageWidth * 0.012);
-  const singleRadius = Math.min(8, plan.pageWidth * 0.018);
+  const pageRadius = Math.min(16, plan.pageWidth * 0.04);
+  const singleRadius = pageRadius;
   const [statuses, setStatuses] = useState<Record<number, MushafPageRenderStatus>>({});
 
   const handleStatusChange = useCallback((status: MushafPageRenderStatus) => {

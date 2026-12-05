@@ -291,7 +291,7 @@ export function createRenderer(st: EngineState, pipe: Pipeline, textures: Textur
       const ce = isC ? smooth(clamp((l.t - 0.55) / 0.45, 0, 1)) : 1;
       const Wl = isC ? st.pw * (1 + SQ * (1 - ce)) : st.pw;
       const Hl = isC ? st.ph + 2 * SQ * st.pw * (1 - ce) : st.ph;
-      const rp = Math.min(5.5, Wl * 0.012);
+      const rp = Math.min(16, Wl * 0.04);
       const rc = isC ? Math.min(28, Wl * 0.065) * (1 - ce) + rp * ce : rp;
       const power = 2 + 2 * (1 - ce);
       gl.uniform2f(u.uPageSize, Wl, Hl);

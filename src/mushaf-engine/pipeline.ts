@@ -58,7 +58,7 @@ void main(){
   float base=gs*(.15*exp(-d*34.)+.018*exp(-d*7.)+.015*smoothstep(.96,1.,d));
   float sh=uOn*texture2D(uH,vec2(clamp((vX-uHx.x)/uHx.y,0.,1.),.5)).r*.3*smoothstep(0.,.2,d);
   float g=max(base,sh)+.035*(1.-abs(normalize(vN).z));
-  float r=uRad>0.?uRad:(uLk<.5?min(5.5,uPageSize.x*.012):min(8.0,uPageSize.x*.018));
+  float r=uRad>0.?uRad:min(16.0,uPageSize.x*.04);
   vec2 p=vec2(d*uPageSize.x,vT.y*uPageSize.y);
   if(uRad>0.)r*=mix(1.,uHingeRound,step(p.x,uPageSize.x*.5));
   float qx=uRad>0.?abs(p.x-uPageSize.x*.5)-(uPageSize.x*.5-r)
@@ -66,12 +66,10 @@ void main(){
   if(uRad>0.&&uHingeRound<0.0001&&p.x<uPageSize.x*.5)qx=-uPageSize.x;
   float qy=abs(p.y-uPageSize.y*.5)-(uPageSize.y*.5-r);
   vec2 q=max(vec2(qx,qy),vec2(0.));
-  float distanceToEdge;
-  if(uRad>0.){
-    float power=max(2.,uCornerPower),safeR=max(r,0.0001);
-    vec2 normalized=q/safeR;
-    distanceToEdge=(pow(pow(normalized.x,power)+pow(normalized.y,power),1./power)-1.)*safeR+min(max(qx,qy),0.);
-  }else distanceToEdge=length(q)+min(max(qx,qy),0.)-r;
+  float safeR=max(r,0.0001);
+  float power=uRad>0.?max(2.,uCornerPower):4.;
+  vec2 normalized=q/safeR;
+  float distanceToEdge=(pow(pow(normalized.x,power)+pow(normalized.y,power),1./power)-1.)*safeR+min(max(qx,qy),0.);
   float footprint=${DERIV ? 'max(fwidth(distanceToEdge),0.0001)' : 'max(uPixelSize,0.0001)'};
   float alpha=smoothstep(0.,footprint*.8,-distanceToEdge);
   if(alpha<0.003)discard;

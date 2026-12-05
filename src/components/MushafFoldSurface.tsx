@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import type { MushafPageTheme } from '@/components/MushafPageRenderer';
 import { getMushafBookBox } from '@/services/MushafSpreadPlanner';
-import type { MushafSpreadPlan } from '@/services/MushafSpreadPlanner';
+import type { MushafRect, MushafSpreadPlan } from '@/services/MushafSpreadPlanner';
 import type { SurfaceKey, SurfaceProvider } from '@/mushaf-surface/surfaceProvider';
 import SurfaceStage, { type SurfaceStageHandle } from '@/mushaf-surface/SurfaceStage';
 import { publicAssetUrl } from '@/utils/publicAssetUrl';
@@ -45,6 +46,8 @@ export interface FoldNavigation {
 
 interface Props {
   plan: MushafSpreadPlan;
+  /** Stage origin: plans are stage-local while the WebGL host is viewport-local. */
+  stage: MushafRect;
   devicePixelRatio: number;
   theme: MushafPageTheme;
   themeRevision: string;
@@ -115,12 +118,24 @@ function sameNumber(left: number, right: number): boolean {
   return Math.abs(left - right) < 0.01;
 }
 
+function resizeTransform(from: GeometrySnapshot | null, to: GeometrySnapshot): string | undefined {
+  if (!from || from.layoutKey === to.layoutKey || from.box.width <= 0 || from.box.height <= 0) return undefined;
+  const scale = Math.min(to.box.width / from.box.width, to.box.height / from.box.height);
+  if (!Number.isFinite(scale) || scale <= 0) return undefined;
+  const fittedWidth = from.box.width * scale;
+  const fittedHeight = from.box.height * scale;
+  const dx = to.box.left - from.box.left + (to.box.width - fittedWidth) / 2;
+  const dy = to.box.top - from.box.top + (to.box.height - fittedHeight) / 2;
+  return `matrix(${scale}, 0, 0, ${scale}, ${dx}, ${dy})`;
+}
+
 function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === 'AbortError';
 }
 
 export default function MushafFoldSurface({
   plan,
+  stage,
   devicePixelRatio,
   theme,
   themeRevision,
@@ -166,7 +181,15 @@ export default function MushafFoldSurface({
     selectedVerseKey,
     playingVerseKey,
   ]);
-  const bookBox = useMemo(() => getMushafBookBox(plan), [plan]);
+  const bookBox = useMemo(() => {
+    const localBox = getMushafBookBox(plan);
+    return {
+      ...localBox,
+      left: localBox.left + stage.left,
+      top: localBox.top + stage.top,
+      axisX: localBox.axisX + stage.left,
+    };
+  }, [plan, stage.left, stage.top]);
   const geometry = useMemo<GeometrySnapshot>(() => {
     const dpr = Math.min(devicePixelRatio || 1, 3);
     const layoutKey = [
@@ -190,7 +213,9 @@ export default function MushafFoldSurface({
       surfaceKey: `${layoutKey}|${plan.key}|${plan.activePage}|${themeRevision}|${visualKey}`,
     };
   }, [bookBox, devicePixelRatio, plan, themeRevision, visualKey]);
-  const renderedGeometry = appliedGeometry ?? geometry;
+  const stableGeometry = appliedGeometryRef.current ?? appliedGeometry;
+  const renderedGeometry = stableGeometry ?? geometry;
+  const pendingResizeTransform = resizeTransform(stableGeometry, geometry);
 
   latestGeometryRef.current = geometry;
   visualKeyRef.current = visualKey;
@@ -485,24 +510,37 @@ export default function MushafFoldSurface({
 
   const hostStyle = renderedGeometry.box;
   return (
-    <div
-      ref={hostRef}
-      className="mushaf-fold-host"
-      data-mushaf-fold-mode={renderedGeometry.plan.mode}
-      data-mushaf-fold-ready={ready ? 'true' : 'false'}
-      data-mushaf-fold-layout-revision={renderedGeometry.layoutKey}
-      data-mushaf-fold-surface-revision={currentSurfaceGeometryRef.current?.surfaceKey ?? ''}
-      data-mushaf-fold-dpr={renderedGeometry.dpr}
-      style={{ left: hostStyle.left, top: hostStyle.top, width: hostStyle.width, height: hostStyle.height }}
-    >
-      <canvas ref={canvasRef} className="mushaf-fold-canvas" aria-hidden="true" />
-      <SurfaceStage
-        ref={stageRef}
-        theme={theme}
-        highlightedVerseKey={highlightedVerseKey}
-        selectedVerseKey={selectedVerseKey}
-        playingVerseKey={playingVerseKey}
-      />
-    </div>
+    <>
+      <div
+        ref={hostRef}
+        className="mushaf-fold-host"
+        data-mushaf-fold-mode={renderedGeometry.plan.mode}
+        data-mushaf-fold-ready={ready ? 'true' : 'false'}
+        data-mushaf-fold-layout-revision={renderedGeometry.layoutKey}
+        data-mushaf-fold-surface-revision={currentSurfaceGeometryRef.current?.surfaceKey ?? ''}
+        data-mushaf-fold-dpr={renderedGeometry.dpr}
+        style={{
+          left: hostStyle.left,
+          top: hostStyle.top,
+          width: hostStyle.width,
+          height: hostStyle.height,
+          transform: pendingResizeTransform,
+          transformOrigin: '0 0',
+          willChange: pendingResizeTransform ? 'transform' : undefined,
+        }}
+      >
+        <canvas ref={canvasRef} className="mushaf-fold-canvas" aria-hidden="true" />
+      </div>
+      {typeof document !== 'undefined' && createPortal(
+        <SurfaceStage
+          ref={stageRef}
+          theme={theme}
+          highlightedVerseKey={highlightedVerseKey}
+          selectedVerseKey={selectedVerseKey}
+          playingVerseKey={playingVerseKey}
+        />,
+        document.body,
+      )}
+    </>
   );
 }

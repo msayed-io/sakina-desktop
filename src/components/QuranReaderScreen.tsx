@@ -323,9 +323,9 @@ export default function QuranReaderScreen({
   const coverTokens = useMemo(() => ({
     dark: mushafPageTheme.isDark,
     board: mushafPageTheme.isDark ? [44, 44, 46] as [number, number, number] : [43, 26, 16] as [number, number, number],
-    stamp: hexToRgb(activeTheme.accentHex),
+    stamp: hexToRgb(mushafPageTheme.accent),
     lining: mushafPageTheme.paperStops[1],
-  }), [activeTheme, mushafPageTheme]);
+  }), [mushafPageTheme]);
 
   /* The dark mushaf page uses the app's dark capsule system (physical rim)
      even when the app itself is in the light theme. */
@@ -1146,6 +1146,7 @@ export default function QuranReaderScreen({
             {foldEnabled && !foldFailed && mushafPlan && controlLayout && (
               <MushafFoldSurface
                 plan={mushafPlan}
+                stage={controlLayout.stage}
                 devicePixelRatio={devicePixelRatio}
                 theme={mushafPageTheme}
                 themeRevision={`${themeId}:${appColorScheme}`}
